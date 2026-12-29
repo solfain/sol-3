@@ -1,7 +1,7 @@
 /* ==================================================================
    ASH — motion and finish
 
-   The layer that used to hold aurora blobs, gradient-filled headings,
+   This layer used to hold blurred colour blobs, gradient-filled headings,
    glowing rings and sheen sweeps. That vocabulary is what makes a page
    read as machine-made, so it is gone.
 
@@ -271,7 +271,6 @@
   background: rgba(10, 9, 12, 0.5);
   border-color: var(--line-strong);
   color: var(--text-2);
-  backdrop-filter: blur(2px);
 }
 
 .hero__genres .chip:hover {
