@@ -171,7 +171,7 @@ export function ContactPage() {
           <div className="side-card">
             <h2 className="side-card__title">Before you write</h2>
             <ul className="bullet-list">
-              <li>Playback issues usually come from the Yenime player — try the “New tab” control on any episode page.</li>
+              <li>Playback issues usually come from one source server — switch the server on any episode page, or open the raw .m3u8 to check it in VLC.</li>
               <li>Missing anime is almost always missing from AniList, not from ASH.</li>
               <li>Include a title or URL. It saves a round trip.</li>
             </ul>

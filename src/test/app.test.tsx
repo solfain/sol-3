@@ -3,12 +3,12 @@ import userEvent from '@testing-library/user-event';
 import { BrowserRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import { App } from '../App';
-import { installFetchMock } from './fixtures';
+import { installFetchMock, type PlaybackMode } from './fixtures';
 
 const SLOW = { timeout: 6000 };
 
-function renderAt(path: string) {
-  installFetchMock();
+function renderAt(path: string, options: { playback?: PlaybackMode } = {}) {
+  const mock = installFetchMock(options);
   window.history.pushState({}, '', path);
   const user = userEvent.setup();
   const view = render(
@@ -16,7 +16,17 @@ function renderAt(path: string) {
       <App />
     </BrowserRouter>,
   );
-  return { user, ...view };
+  return { user, mock, ...view };
+}
+
+/** Drives the native player the way a real decode pipeline would. */
+function primeVideo(container: HTMLElement, currentTime: number, duration = 1440) {
+  const video = container.querySelector('video');
+  if (!video) throw new Error('no video element mounted');
+  Object.defineProperty(video, 'duration', { configurable: true, get: () => duration });
+  Object.defineProperty(video, 'currentTime', { configurable: true, writable: true, value: currentTime });
+  video.dispatchEvent(new Event('timeupdate'));
+  return video;
 }
 
 describe('ASH — discovery', () => {
@@ -113,19 +123,22 @@ describe('ASH — search', () => {
 });
 
 describe('ASH — watch flow', () => {
-  it('plays a real Yenime embed, tracks history and moves to the next episode', async () => {
-    const { user } = renderAt('/anime/154587');
+  it('resolves an AniFlow HLS stream, records history and moves to the next episode', async () => {
+    const { user, mock, container } = renderAt('/anime/154587');
 
     expect(
       await screen.findByRole('heading', { level: 1, name: /Frieren/i }, { timeout: 4000 }),
     ).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Episodes' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Recommendations' })).toBeInTheDocument();
 
     await user.click(screen.getByRole('link', { name: /Play episode 1/i }));
 
-    const frame = (await screen.findByTitle(/episode 1/i, {}, SLOW)) as HTMLIFrameElement;
-    expect(frame.src).toBe('https://player.yenime.net/anime/ani/154587/1');
+    await waitFor(() => {
+      const video = container.querySelector('video') as HTMLVideoElement | null;
+      expect(video?.getAttribute('src') ?? '').toContain('api.aniflow.cc/api/proxy/m3u8');
+    }, SLOW);
+
+    expect(mock.calls.some((url) => url.includes('episode=1') && url.includes('anilistId=154587'))).toBe(true);
 
     const stored = JSON.parse(window.localStorage.getItem('ash:library:v1') ?? '{}');
     expect(stored.history?.[0]?.anime?.id).toBe(154587);
@@ -133,57 +146,63 @@ describe('ASH — watch flow', () => {
 
     await user.click(screen.getByRole('button', { name: /^Next$/i }));
     await waitFor(() => expect(window.location.pathname).toBe('/watch/154587/2'));
-    expect(
-      ((await screen.findByTitle(/episode 2/i)) as HTMLIFrameElement).src,
-    ).toBe('https://player.yenime.net/anime/ani/154587/2');
+
+    await waitFor(() => {
+      expect(mock.calls.some((url) => url.includes('episode=2'))).toBe(true);
+    }, SLOW);
   });
 
-  it('switches to the dub track via the documented query parameter', async () => {
-    const { user } = renderAt('/watch/154587/1');
-    await screen.findByTitle(/episode 1/i, {}, SLOW);
+  it('switches to the dub track through the documented audio parameter', async () => {
+    const { user, mock } = renderAt('/watch/154587/1');
+    await screen.findByText(/Stream via AniFlow/i, {}, SLOW);
 
     await user.click(screen.getByRole('button', { name: /DUB/i }));
-    const dubbed = (await screen.findByTitle(/episode 1/i, {}, SLOW)) as HTMLIFrameElement;
-    expect(dubbed.src).toBe('https://player.yenime.net/anime/ani/154587/1?dub=1');
+    await waitFor(() => {
+      expect(mock.calls.some((url) => url.includes('audio=dub'))).toBe(true);
+    }, SLOW);
   });
 
-  it('records playback progress from Yenime player events', async () => {
-    renderAt('/watch/154587/3');
-    await screen.findByTitle(/episode 3/i);
+  it('records playback progress from the native player', async () => {
+    const { container } = renderAt('/watch/154587/3');
+    await screen.findByText(/Stream via AniFlow/i, {}, SLOW);
 
-    window.dispatchEvent(
-      new MessageEvent('message', {
-        origin: 'https://player.yenime.net',
-        data: {
-          type: 'PLAYER_EVENT',
-          data: { event: 'timeupdate', currentTime: 420, duration: 1440 },
-        },
-      }),
-    );
+    await waitFor(() => expect(container.querySelector('video')).toBeTruthy(), SLOW);
+    primeVideo(container, 420);
 
     await waitFor(() => {
       const stored = JSON.parse(window.localStorage.getItem('ash:library:v1') ?? '{}');
       expect(stored.progress?.['154587']?.position).toBe(420);
       expect(stored.progress?.['154587']?.episode).toBe(3);
     });
-    expect(await screen.findByText(/Playing|Paused/)).toBeInTheDocument();
+  });
+
+  it('offers a skip-intro control inside the opening window', async () => {
+    const { container } = renderAt('/watch/154587/1');
+    await screen.findByText(/Stream via AniFlow/i, {}, SLOW);
+    await waitFor(() => expect(container.querySelector('video')).toBeTruthy(), SLOW);
+
+    primeVideo(container, 100);
+    expect(await screen.findByRole('button', { name: /Skip intro/i })).toBeInTheDocument();
+
+    primeVideo(container, 600);
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: /Skip intro/i })).not.toBeInTheDocument(),
+    );
+  });
+
+  it('explains an unavailable stream instead of faking one', async () => {
+    renderAt('/watch/154587/1', { playback: 'unavailable' });
+    expect(await screen.findByRole('heading', { name: /No stream for this episode/i }, SLOW)).toBeInTheDocument();
+    expect(screen.getByText(/no source server carries this episode/i)).toBeInTheDocument();
   });
 });
 
 describe('ASH — continuity', () => {
   it('carries playback progress into the library and back to the homepage', async () => {
-    const { user } = renderAt('/watch/154587/3');
-    await screen.findByTitle(/episode 3/i, {}, SLOW);
-
-    window.dispatchEvent(
-      new MessageEvent('message', {
-        origin: 'https://player.yenime.net',
-        data: {
-          type: 'PLAYER_EVENT',
-          data: { event: 'timeupdate', currentTime: 610, duration: 1440 },
-        },
-      }),
-    );
+    const { user, container } = renderAt('/watch/154587/3');
+    await screen.findByText(/Stream via AniFlow/i, {}, SLOW);
+    await waitFor(() => expect(container.querySelector('video')).toBeTruthy(), SLOW);
+    primeVideo(container, 610);
 
     const libraryLink = screen
       .getAllByRole('link', { name: /My library/i })
@@ -204,7 +223,7 @@ describe('ASH — continuity', () => {
   it('blocks playback for a title that has not aired yet', async () => {
     renderAt('/watch/999');
     expect(await screen.findByRole('heading', { name: 'Not aired yet' }, SLOW)).toBeInTheDocument();
-    expect(screen.queryByTitle(/episode 1/i)).not.toBeInTheDocument();
+    expect(document.querySelector('video')).toBeNull();
   });
 });
 

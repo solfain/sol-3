@@ -183,15 +183,83 @@ export function resolveMock(query: string, variables: Record<string, unknown> = 
   return {};
 }
 
-export function installFetchMock() {
-  const mock = async (_input: RequestInfo | URL, init?: RequestInit) => {
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+
+export type PlaybackMode = 'ok' | 'unavailable' | 'server-error';
+
+const MASTER = 'https://cdn.example.test/hls/154587/1/master.m3u8';
+
+/** AniFlow `/api/anime/play` response, shaped exactly like the documented JSON. */
+export function playbackFixture(url: string): Record<string, unknown> {
+  const audio = new URL(url).searchParams.get('audio') === 'dub' ? 'dub' : 'sub';
+  const proxied = `/api/proxy/m3u8?url=${encodeURIComponent(MASTER)}&pk=test-key`;
+  return {
+    success: true,
+    title: 'Frieren: Beyond Journey’s End',
+    anilistId: 154587,
+    malId: 52991,
+    episode: 1,
+    audio,
+    hasDub: true,
+    audio_fallback: false,
+    server: 'katana',
+    serverName: audio === 'dub' ? 'Katana (English Dub)' : 'Katana',
+    streamUrl: proxied,
+    url: proxied,
+    m3u8: proxied,
+    fullM3u8: proxied,
+    subtitles: [
+      {
+        language: 'English',
+        label: 'English',
+        url: '/api/proxy/subtitles?url=https%3A%2F%2Fcdn.example.test%2Fsubs%2Fen.vtt',
+        default: true,
+      },
+    ],
+    intro: { start: 90, end: 180 },
+    outro: { start: 1320, end: 1410 },
+    refDuration: 1440,
+    allServers: [
+      { server: 'katana', type: 'SUB', audio: 'sub', quality: '1080p' },
+      { server: 'flow', type: 'DUB', audio: 'dub', quality: '1080p' },
+      { server: 'kitty', type: 'SUB', audio: 'sub', quality: '720p' },
+    ],
+  };
+}
+
+export function installFetchMock(options: { playback?: PlaybackMode } = {}) {
+  const calls: string[] = [];
+
+  const mock = async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+    calls.push(url);
+
+    if (url.includes('api.aniflow.cc')) {
+      const mode = options.playback ?? 'ok';
+      if (mode === 'unavailable') {
+        return json(
+          {
+            success: false,
+            code: 'CONTENT_UNAVAILABLE',
+            available: false,
+            error: 'Stream source not available on any server',
+          },
+          404,
+        );
+      }
+      if (mode === 'server-error') return json({ success: false, error: 'resolver exploded' }, 500);
+      return json(playbackFixture(url));
+    }
+
     const body = init?.body ? JSON.parse(String(init.body)) : {};
     const data = resolveMock(String(body.query ?? ''), body.variables ?? {});
-    return new Response(JSON.stringify({ data }), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' },
-    });
+    return json({ data });
   };
+
   globalThis.fetch = mock as typeof fetch;
-  return mock;
+  return { calls, fetch: mock };
 }

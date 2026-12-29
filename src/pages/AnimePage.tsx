@@ -488,7 +488,7 @@ export function AnimePage() {
 
           <section className="side-card side-card--note">
             <p>
-              Metadata from AniList. Playback is served by Yenime — ASH embeds their player and never
+              Metadata from AniList. Streams are resolved by AniFlow and played natively — ASH never
               hosts the video itself.
             </p>
           </section>

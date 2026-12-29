@@ -70,8 +70,8 @@ export function Footer() {
               AniList <Icon name="arrowUpRight" size={12} />
             </a>{' '}
             · Playback by{' '}
-            <a href="https://api.yenime.net" target="_blank" rel="noreferrer noopener">
-              Yenime <Icon name="arrowUpRight" size={12} />
+            <a href="https://api.aniflow.cc" target="_blank" rel="noreferrer noopener">
+              AniFlow <Icon name="arrowUpRight" size={12} />
             </a>
             . ASH does not host or store any video files.
           </p>

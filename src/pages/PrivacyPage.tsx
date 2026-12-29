@@ -10,7 +10,7 @@ const sections: LegalSection[] = [
         <p>
           ASH has no accounts, no analytics, no advertising and no server-side profile of you. What you
           watch and save lives in your own browser's local storage. The only network requests ASH makes
-          are to AniList (for anime metadata) and Yenime (for the episode player).
+          are to AniList (for anime metadata) and AniFlow (for episode streams).
         </p>
       </>
     ),
@@ -71,11 +71,11 @@ const sections: LegalSection[] = [
           privacy policy.
         </p>
         <p>
-          Episodes are played inside an iframe served by Yenime
-          (<code>player.yenime.net</code>). That player is a separate service: it may set its own
-          storage or cookies, and it observes your request to its servers. ASH cannot read or control
-          what happens inside that frame; it only listens for the playback events Yenime publicly posts
-          to the parent page.
+          Episodes are streamed from AniFlow (<code>api.aniflow.cc</code>), which resolves and
+          proxies the HLS manifest and its segments. That is a separate service and it sees the
+          request for the episode you watch; ASH fetches nothing until you open an episode page,
+          and keeps your progress locally. AniFlow may log those requests on its side; ASH cannot see
+          or control that.
         </p>
         <p>
           Images are served from AniList's CDN. Fonts are bundled with the site — no Google Fonts request

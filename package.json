@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "ASH \u2014 a premium anime streaming experience",
+  "description": "ASH — a premium anime streaming experience",
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 5173",
     "build": "tsc -b && vite build",
@@ -13,8 +13,11 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^6.0.2",
     "@fontsource-variable/inter": "5.2.5",
+    "@fontsource-variable/jetbrains-mono": "^6.0.1",
     "@fontsource-variable/sora": "5.2.5",
+    "hls.js": "^1.7.5",
     "react": "18.3.1",
     "react-dom": "18.3.1",
     "react-router-dom": "6.30.1"

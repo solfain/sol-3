@@ -2,7 +2,7 @@
  * Normalised domain types.
  *
  * ASH reads anime metadata from AniList's public GraphQL API and streams
- * through the Yenime player. Both services key on the same AniList media id,
+ * through AniFlow's stream resolver. Both services key on the same AniList media id,
  * which is what makes the pairing work. Everything in this file is the shape
  * the UI consumes — raw API payloads never leak past `api/normalize.ts`.
  */

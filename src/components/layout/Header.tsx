@@ -133,7 +133,7 @@ export function Header({ onOpenSearch }: { onOpenSearch: () => void }) {
                 <Icon name="search" size={15} /> Search the catalogue
               </button>
               <p className="nav-sheet__note">
-                Metadata by AniList · Playback by Yenime
+                Metadata by AniList · Streams resolved by AniFlow
               </p>
             </div>
           </div>

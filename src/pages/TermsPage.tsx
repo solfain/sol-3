@@ -20,7 +20,7 @@ const sections: LegalSection[] = [
         <ul>
           <li>
             ASH does not host, upload, encode, store or distribute video files. Episodes are embedded
-            from the Yenime player, a separate service with its own terms.
+            from AniFlow, a separate service with its own terms.
           </li>
           <li>
             Catalogue data — titles, episode counts, scores, artwork — is provided by AniList and belongs

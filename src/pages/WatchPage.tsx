@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { getAnimeDetail } from '../api/anime';
-import type { AnimeDetail } from '../api/types';
 import {
-  YENIME_ALLOW,
-  buildPlayerUrl,
-  isYenimeOrigin,
-  parsePlayerEvent,
-  type PlayerEvent,
-} from '../api/yenime';
+  PlaybackError,
+  buildEmbedUrl,
+  buildManifestUrl,
+  clearPlaybackCache,
+  getPlayback,
+  type AudioTrack,
+} from '../api/aniflow';
+import type { AnimeDetail } from '../api/types';
+import { VideoPlayer } from '../components/media/VideoPlayer';
 import { SectionHeader } from '../components/media/SectionHeader';
 import { ErrorState } from '../components/ui/States';
 import { Icon } from '../components/ui/Icon';
@@ -21,18 +23,15 @@ import {
   formatLabel,
   formatTime,
   pickTitle,
-  progressPercent,
   releaseLabel,
   scoreLabel,
   slugify,
   statusLabel,
 } from '../lib/format';
 import { library, progressFor, useLibrary } from '../lib/library';
-import { usePreferences } from '../lib/preferences';
+import { preferences, usePreferences } from '../lib/preferences';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
 import { NotFoundPage } from './NotFoundPage';
-
-const WATCHDOG_MS = 22_000;
 
 function WatchSkeleton() {
   return (
@@ -47,31 +46,27 @@ function WatchSkeleton() {
 
 export function WatchPage() {
   const { id, episode } = useParams();
+  const [searchParams] = useSearchParams();
   const animeId = Number(id);
   const validId = Number.isFinite(animeId) && animeId > 0;
   const rawEpisode = Math.max(1, Math.floor(Number(episode) || 1));
 
   const detailQuery = useApi(() => getAnimeDetail(animeId), [animeId], { enabled: validId });
   const detail = detailQuery.data;
-  const preferences = usePreferences();
+  const prefs = usePreferences();
   const libraryState = useLibrary();
   const navigate = useNavigate();
 
-  const [dub, setDub] = useState(preferences.defaultAudio === 'dub');
+  const [audio, setAudio] = useState<AudioTrack>(prefs.defaultAudio);
   const [audioTouched, setAudioTouched] = useState(false);
-  const [time, setTime] = useState({ current: 0, duration: 0 });
-  const [playing, setPlaying] = useState(false);
-  const [receivedEvent, setReceivedEvent] = useState(false);
-  const [reloadToken, setReloadToken] = useState(0);
+  const [server, setServer] = useState('');
   const [ended, setEnded] = useState(false);
   const [nextIn, setNextIn] = useState<number | null>(null);
-  const [isFullscreen, setIsFullscreen] = useState(false);
-  const [showAssist, setShowAssist] = useState(false);
 
-  const frameRef = useRef<HTMLDivElement>(null);
   const detailRef = useRef<AnimeDetail | null>(null);
   const episodeRef = useRef(rawEpisode);
   const lastSavedRef = useRef(0);
+  const liveRef = useRef({ current: 0, duration: 0 });
 
   detailRef.current = detail;
 
@@ -79,130 +74,91 @@ export function WatchPage() {
   const currentEpisode = detail && total > 0 ? Math.min(rawEpisode, total) : rawEpisode;
   episodeRef.current = currentEpisode;
 
-  const title = detail ? pickTitle(detail, preferences.titleLanguage) : 'Watch';
+  const title = detail ? pickTitle(detail, prefs.titleLanguage) : 'Watch';
   useDocumentTitle(detail ? `${title} · EP ${currentEpisode}` : 'Watch');
 
-  const savedProgress = detail ? progressFor(libraryState, detail.id) : null;
+  const autoPlay = searchParams.get('autoplay') === '1';
 
   useEffect(() => {
-    if (!audioTouched) setDub(preferences.defaultAudio === 'dub');
-  }, [preferences.defaultAudio, audioTouched]);
+    if (!audioTouched) setAudio(prefs.defaultAudio);
+  }, [prefs.defaultAudio, audioTouched]);
 
-  /* Keep the URL honest if the request asks for an episode that is not out yet. */
+  /* Keep the URL honest when an episode is requested past the end. */
   useEffect(() => {
     if (!detail || total <= 0) return;
-    if (rawEpisode > total) {
-      navigate(`/watch/${detail.id}/${total}`, { replace: true });
-    }
+    if (rawEpisode > total) navigate(`/watch/${detail.id}/${total}`, { replace: true });
   }, [detail, total, rawEpisode, navigate]);
 
-  /* Reset player state per episode / audio / reload. */
+  /* Reset per-episode playback state. */
   useEffect(() => {
-    setTime({ current: 0, duration: 0 });
-    setPlaying(false);
-    setReceivedEvent(false);
-    setShowAssist(false);
     setEnded(false);
     setNextIn(null);
     lastSavedRef.current = 0;
-  }, [currentEpisode, dub, reloadToken]);
+    liveRef.current = { current: 0, duration: 0 };
+  }, [currentEpisode, audio, server]);
 
-  /* Record the visit as soon as the episode page is valid. */
+  /* Record the visit as soon as the page resolves. */
   useEffect(() => {
     if (!detail || total <= 0) return;
     library.recordHistory(detail, currentEpisode);
   }, [detail, currentEpisode, total]);
 
-  const persist = useCallback((event: PlayerEvent) => {
+  const playbackQuery = useApi(
+    () => getPlayback({ anilistId: animeId, episode: currentEpisode, audio, server: server || undefined }),
+    [animeId, currentEpisode, audio, server],
+    { enabled: validId && Boolean(detail) && total > 0 },
+  );
+
+  const playback = playbackQuery.data;
+
+  /* Persist progress — throttled on timeupdate, forced when leaving. */
+  const handleProgress = useCallback((state: { currentTime: number; duration: number }) => {
+    liveRef.current = { current: state.currentTime, duration: state.duration };
     const anime = detailRef.current;
-    if (!anime) return;
+    if (!anime || state.currentTime < 1) return;
     const now = Date.now();
-    if (event.name === 'timeupdate' && now - lastSavedRef.current < 3_500) return;
+    if (now - lastSavedRef.current < 3000) return;
     lastSavedRef.current = now;
-    library.recordProgress(anime, episodeRef.current, event.currentTime, event.duration);
+    library.recordProgress(anime, episodeRef.current, state.currentTime, state.duration);
   }, []);
 
-  /* Listen to the documented Yenime PLAYER_EVENT channel. */
   useEffect(() => {
-    const onMessage = (message: MessageEvent) => {
-      if (!isYenimeOrigin(message.origin)) return;
-      const parsed = parsePlayerEvent(message.data);
-      if (!parsed) return;
-
-      setReceivedEvent(true);
-      setShowAssist(false);
-
-      if (parsed.name !== 'ended') {
-        setTime((previous) => ({
-          current: parsed.currentTime,
-          duration: parsed.duration || previous.duration,
-        }));
-      }
-
-      if (parsed.name === 'play') {
-        setPlaying(true);
-        setEnded(false);
-      }
-      if (parsed.name === 'pause') setPlaying(false);
-      if (parsed.name === 'seeked' || parsed.name === 'pause' || parsed.name === 'timeupdate') {
-        persist(parsed);
-      }
-      if (parsed.name === 'ended') {
-        setPlaying(false);
-        setEnded(true);
-        const anime = detailRef.current;
-        if (anime) library.markCompleted(anime, episodeRef.current, parsed.duration);
+    return () => {
+      const anime = detailRef.current;
+      const state = liveRef.current;
+      if (anime && state.current > 1) {
+        library.recordProgress(anime, episodeRef.current, state.current, state.duration);
       }
     };
+  }, []);
 
-    window.addEventListener('message', onMessage);
-    return () => window.removeEventListener('message', onMessage);
-  }, [persist]);
-
-  /* Watchdog: if the embed never reports, offer real recovery options. */
-  useEffect(() => {
-    if (receivedEvent) return;
-    const timer = window.setTimeout(() => setShowAssist(true), WATCHDOG_MS);
-    return () => window.clearTimeout(timer);
-  }, [receivedEvent, currentEpisode, dub, reloadToken]);
-
-  /* Autoplay next episode, using the preference and the real "ended" event. */
   const hasNext = Boolean(detail) && total > 0 && currentEpisode < total;
   const nextEpisode = hasNext ? currentEpisode + 1 : null;
 
+  const handleEnded = useCallback(() => {
+    const anime = detailRef.current;
+    if (anime) library.markCompleted(anime, episodeRef.current, liveRef.current.duration);
+    setEnded(true);
+  }, []);
+
   useEffect(() => {
-    if (!ended || !hasNext || !preferences.autoplayNext) {
+    if (!ended || !hasNext || !prefs.autoplayNext) {
       setNextIn(null);
       return;
     }
-    setNextIn(preferences.autoplayCountdown);
-  }, [ended, hasNext, preferences.autoplayNext, preferences.autoplayCountdown]);
+    setNextIn(prefs.autoplayCountdown);
+  }, [ended, hasNext, prefs.autoplayNext, prefs.autoplayCountdown]);
 
   useEffect(() => {
     if (nextIn === null) return;
     if (nextIn <= 0) {
-      if (nextEpisode) navigate(`/watch/${animeId}/${nextEpisode}`);
+      if (nextEpisode) navigate(`/watch/${animeId}/${nextEpisode}?autoplay=1`);
       setNextIn(null);
       return;
     }
     const timer = window.setTimeout(() => setNextIn((value) => (value === null ? null : value - 1)), 1000);
     return () => window.clearTimeout(timer);
   }, [nextIn, nextEpisode, animeId, navigate]);
-
-  useEffect(() => {
-    const onChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
-    document.addEventListener('fullscreenchange', onChange);
-    return () => document.removeEventListener('fullscreenchange', onChange);
-  }, []);
-
-  const toggleFullscreen = useCallback(async () => {
-    try {
-      if (document.fullscreenElement) await document.exitFullscreen();
-      else await frameRef.current?.requestFullscreen();
-    } catch {
-      /* browsers can refuse; the user can still use the player's own control */
-    }
-  }, []);
 
   const goToEpisode = useCallback(
     (value: number) => {
@@ -212,22 +168,16 @@ export function WatchPage() {
     [animeId, detail, navigate],
   );
 
-  /* Keyboard shortcuts for the things we genuinely control. */
+  /* Episode-level shortcuts. The player owns space, arrows, m, f and c. */
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')
-      ) {
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) {
         return;
       }
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       const key = event.key.toLowerCase();
-      if (key === 'f') {
-        event.preventDefault();
-        void toggleFullscreen();
-      } else if (key === 'n' && nextEpisode) {
+      if (key === 'n' && nextEpisode) {
         event.preventDefault();
         goToEpisode(nextEpisode);
       } else if (key === 'p' && currentEpisode > 1) {
@@ -236,22 +186,18 @@ export function WatchPage() {
       } else if (key === 'd') {
         event.preventDefault();
         setAudioTouched(true);
-        setDub((value) => !value);
+        setAudio((value) => (value === 'sub' ? 'dub' : 'sub'));
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [toggleFullscreen, nextEpisode, currentEpisode, goToEpisode]);
+  }, [nextEpisode, currentEpisode, goToEpisode]);
 
-  const playerUrl = useMemo(() => {
-    if (!detail) return null;
-    return buildPlayerUrl({
-      anilistId: detail.id,
-      malId: detail.malId,
-      episode: currentEpisode,
-      dub,
-    });
-  }, [detail, currentEpisode, dub]);
+  const savedProgress = detail ? progressFor(libraryState, detail.id) : null;
+  const resumeAt =
+    savedProgress && savedProgress.episode === currentEpisode && savedProgress.position > 5
+      ? savedProgress.position
+      : 0;
 
   const nearby = useMemo(() => {
     if (!detail || total <= 0) return [];
@@ -259,6 +205,16 @@ export function WatchPage() {
     const end = Math.min(total, start + 8);
     return Array.from({ length: Math.max(0, end - start + 1) }, (_, index) => start + index);
   }, [detail, total, currentEpisode]);
+
+  const playbackMessage = useMemo(() => {
+    if (!playbackQuery.error) return null;
+    if (playbackQuery.error instanceof PlaybackError) return playbackQuery.error.message;
+    return 'AniFlow could not be reached from this browser.';
+  }, [playbackQuery.error]);
+
+  const embedUrl = detail
+    ? buildEmbedUrl({ anilistId: detail.id, episode: currentEpisode, audio, server: server || undefined })
+    : null;
 
   if (!validId) return <NotFoundPage />;
 
@@ -287,7 +243,8 @@ export function WatchPage() {
           </span>
           <h1>Not aired yet</h1>
           <p>
-            {title} has no available episodes. {detail.nextEpisode
+            {title} has no available episodes.{' '}
+            {detail.nextEpisode
               ? `Episode ${detail.nextEpisode.episode} arrives soon.`
               : 'Check back when the season starts.'}
           </p>
@@ -299,19 +256,20 @@ export function WatchPage() {
     );
   }
 
-  const percent = progressPercent(time.current, time.duration);
-  const savedPercent = savedProgress ? progressPercent(savedProgress.position, savedProgress.duration) : 0;
-  const resumeNote =
-    savedProgress && savedProgress.episode === currentEpisode && savedProgress.position > 5 && !receivedEvent
-      ? savedProgress.position
-      : null;
+  const serverOptions = [
+    { value: '', label: 'Auto (best available)' },
+    ...(playback?.servers ?? []).map((entry) => ({
+      value: entry.id,
+      label: `${entry.label}${entry.audio.length > 1 ? ' · sub + dub' : ` · ${entry.audio[0]}`}`,
+    })),
+  ];
 
   return (
     <div className="page page--pushed watch-page">
       <div className="shell">
         <div className="watch-crumbs">
           <Link to={`/anime/${detail.id}`} className="watch-crumbs__back">
-            <Icon name="chevronLeft" size={16} /> {title}
+            <Icon name="chevronLeft" size={15} /> {title}
           </Link>
           <span className="watch-crumbs__meta">
             {formatLabel(detail.format)}
@@ -321,7 +279,7 @@ export function WatchPage() {
             {episodeCountLabel(detail)}
           </span>
           <span className="watch-crumbs__powered">
-            <span className="status-dot" aria-hidden="true" /> Player by Yenime
+            <span className="status-dot" aria-hidden="true" /> Stream via AniFlow
           </span>
         </div>
 
@@ -341,10 +299,10 @@ export function WatchPage() {
                 <Segmented
                   label="Audio track"
                   size="sm"
-                  value={dub ? 'dub' : 'sub'}
+                  value={audio}
                   onChange={(value) => {
                     setAudioTouched(true);
-                    setDub(value === 'dub');
+                    setAudio(value as AudioTrack);
                   }}
                   options={[
                     { value: 'sub', label: 'SUB', icon: <Icon name="subtitles" size={14} /> },
@@ -354,74 +312,48 @@ export function WatchPage() {
               </div>
             </div>
 
-            <div className="player" ref={frameRef}>
-              <div className="player__stage">
-                {playerUrl ? (
-                  <iframe
-                    key={`${currentEpisode}-${dub ? 'dub' : 'sub'}-${reloadToken}`}
-                    src={playerUrl}
-                    title={`${title} episode ${currentEpisode}`}
-                    allow={YENIME_ALLOW}
-                    allowFullScreen
-                    referrerPolicy="origin"
-                    loading="eager"
-                  />
-                ) : (
-                  <div className="player__fallback">
-                    <Icon name="alert" size={22} />
-                    <p>This entry has no AniList or MAL id, so the player cannot be addressed.</p>
-                  </div>
-                )}
-              </div>
+            <VideoPlayer
+              key={`${currentEpisode}-${audio}`}
+              src={playback?.url ?? null}
+              poster={detail.banner ?? detail.cover}
+              title={title}
+              subtitleLabel={`EP ${currentEpisode} · ${audio === 'dub' ? 'English dub' : 'Japanese'}${
+                playback?.serverName ? ` · ${playback.serverName}` : ''
+              }`}
+              subtitles={playback?.subtitles ?? []}
+              intro={playback?.intro ?? null}
+              outro={playback?.outro ?? null}
+              startAt={resumeAt}
+              autoPlay={autoPlay}
+              loading={playbackQuery.loading && !playback}
+              error={playback ? null : playbackMessage}
+              onRetry={() => {
+                clearPlaybackCache();
+                playbackQuery.refetch();
+              }}
+              onProgress={handleProgress}
+              onEnded={handleEnded}
+              volume={prefs.volume}
+              rate={prefs.playbackRate}
+              onVolumeChange={(value) => preferences.update('volume', value)}
+              onRateChange={(value) => preferences.update('playbackRate', value)}
+              onNext={nextEpisode ? () => goToEpisode(nextEpisode) : undefined}
+              hasNext={Boolean(nextEpisode)}
+            />
 
-              <div className="player__bar">
-                <div className="player__state">
-                  <span className={`player__pulse${playing ? ' is-playing' : ''}`} aria-hidden="true" />
-                  {playing ? 'Playing' : receivedEvent ? 'Paused' : 'Connecting to Yenime…'}
-                  {time.duration > 0 ? (
-                    <span className="player__time numeric">
-                      {formatTime(time.current)} / {formatTime(time.duration)}
-                    </span>
-                  ) : null}
-                </div>
+            {playback?.audioFallback && audio === 'dub' ? (
+              <p className="watch-note">
+                <Icon name="info" size={15} />
+                No English dub exists for this episode, so AniFlow served the subtitled version.
+              </p>
+            ) : null}
 
-                <div className="player__progress" aria-hidden="true">
-                  <span
-                    className="player__progress-fill"
-                    style={{ width: `${percent || savedPercent}%` }}
-                  />
-                </div>
-
-                <div className="player__tools">
-                  <button
-                    className="player__tool"
-                    onClick={() => {
-                      setReloadToken((token) => token + 1);
-                    }}
-                    title="Reload player"
-                  >
-                    <Icon name="reload" size={16} />
-                    <span>Reload</span>
-                  </button>
-                  {playerUrl ? (
-                    <a
-                      className="player__tool"
-                      href={playerUrl}
-                      target="_blank"
-                      rel="noreferrer noopener"
-                      title="Open the episode in a new tab"
-                    >
-                      <Icon name="external" size={16} />
-                      <span>New tab</span>
-                    </a>
-                  ) : null}
-                  <button className="player__tool" onClick={() => void toggleFullscreen()} title="Fullscreen (F)">
-                    <Icon name={isFullscreen ? 'fullscreenExit' : 'fullscreen'} size={16} />
-                    <span>{isFullscreen ? 'Exit' : 'Fullscreen'}</span>
-                  </button>
-                </div>
-              </div>
-            </div>
+            {resumeAt ? (
+              <p className="watch-note">
+                <Icon name="info" size={15} />
+                Resumed at {formatTime(resumeAt)} from your last visit on this browser.
+              </p>
+            ) : null}
 
             {nextIn !== null ? (
               <div className="watch-next-bar" role="status">
@@ -440,45 +372,47 @@ export function WatchPage() {
               </div>
             ) : null}
 
-            {resumeNote ? (
-              <p className="watch-note">
-                <Icon name="info" size={15} />
-                You stopped at {formatTime(resumeNote)} last time. The Yenime player starts each
-                episode from the beginning — ASH keeps the timestamp in your library.
-              </p>
-            ) : null}
-
-            {showAssist ? (
-              <div className="watch-assist">
-                <div className="watch-assist__text">
-                  <h2>The player has not started yet</h2>
-                  <p>
-                    Yenime has not reported any playback events. Some sources are slow to resolve, or
-                    may not have a stream for this episode. You can reload, try the other audio track,
-                    or open the player directly.
-                  </p>
-                </div>
-                <div className="watch-assist__actions">
-                  <button className="btn btn--ghost btn--sm" onClick={() => setReloadToken((token) => token + 1)}>
-                    <Icon name="reload" size={15} /> Reload
-                  </button>
-                  <button
-                    className="btn btn--ghost btn--sm"
-                    onClick={() => {
-                      setAudioTouched(true);
-                      setDub((value) => !value);
-                    }}
-                  >
-                    <Icon name="mic" size={15} /> Try {dub ? 'SUB' : 'DUB'}
-                  </button>
-                  {playerUrl ? (
-                    <a className="btn btn--primary btn--sm" href={playerUrl} target="_blank" rel="noreferrer noopener">
-                      <Icon name="external" size={15} /> Open in new tab
-                    </a>
-                  ) : null}
-                </div>
+            <div className="watch-toolbar">
+              <div className="watch-toolbar__group">
+                <span className="watch-toolbar__label">Source</span>
+                <Select
+                  label="Streaming server"
+                  hideLabel
+                  value={server}
+                  onChange={(value) => {
+                    clearPlaybackCache();
+                    setServer(value);
+                  }}
+                  options={serverOptions}
+                />
               </div>
-            ) : null}
+              {playback ? (
+                <a
+                  className="watch-toolbar__link"
+                  href={buildManifestUrl(detail.id, currentEpisode, audio)}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  title="Open the raw HLS manifest (plays in VLC, mpv or Safari)"
+                >
+                  <Icon name="external" size={14} /> .m3u8
+                </a>
+              ) : null}
+              {embedUrl ? (
+                <a
+                  className="watch-toolbar__link"
+                  href={embedUrl}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  title="Open this episode in AniFlow's own player"
+                >
+                  <Icon name="external" size={14} /> AniFlow player
+                </a>
+              ) : null}
+              <span className="watch-toolbar__hint">
+                Keys <kbd>Space</kbd> play · <kbd>←</kbd><kbd>→</kbd> seek · <kbd>M</kbd> mute ·{' '}
+                <kbd>C</kbd> subtitles · <kbd>F</kbd> fullscreen
+              </span>
+            </div>
 
             <div className="watch-controls">
               <button
@@ -486,7 +420,7 @@ export function WatchPage() {
                 onClick={() => goToEpisode(currentEpisode - 1)}
                 disabled={currentEpisode <= 1}
               >
-                <Icon name="prev" size={16} /> Previous
+                <Icon name="prev" size={15} /> Previous
               </button>
 
               <div className="watch-controls__episodes">
@@ -497,7 +431,9 @@ export function WatchPage() {
                   onChange={(value) => goToEpisode(Number(value))}
                   options={Array.from({ length: total }, (_, index) => ({
                     value: String(index + 1),
-                    label: `Episode ${index + 1}${episodeTitle(detail, index + 1) ? ` — ${episodeTitle(detail, index + 1)}` : ''}`,
+                    label: `Episode ${index + 1}${
+                      episodeTitle(detail, index + 1) ? ` — ${episodeTitle(detail, index + 1)}` : ''
+                    }`,
                   }))}
                 />
               </div>
@@ -507,7 +443,7 @@ export function WatchPage() {
                 onClick={() => goToEpisode(currentEpisode + 1)}
                 disabled={currentEpisode >= total}
               >
-                Next <Icon name="next" size={16} />
+                Next <Icon name="next" size={15} />
               </button>
             </div>
 
@@ -528,24 +464,19 @@ export function WatchPage() {
                         <span className="watch-ep__numfallback numeric">{String(number).padStart(2, '0')}</span>
                       )}
                       <span className="watch-ep__play" aria-hidden="true">
-                        <Icon name="play" size={11} />
+                        <Icon name="play" size={10} />
                       </span>
                     </span>
-                    <span className="watch-ep__label numeric">EP {number}</span>
+                    <span className="watch-ep__body">
+                      <span className="watch-ep__label numeric">EP {number}</span>
+                      <span className="watch-ep__name">
+                        {episodeTitle(detail, number) ?? `Episode ${number}`}
+                      </span>
+                    </span>
                   </Link>
                 );
               })}
             </div>
-
-            <p className="watch-shortcuts">
-              <span><kbd>N</kbd> next</span>
-              <span><kbd>P</kbd> previous</span>
-              <span><kbd>F</kbd> fullscreen</span>
-              <span><kbd>D</kbd> sub / dub</span>
-              <span className="watch-shortcuts__note">
-                Subtitles, skip-intro, speed and volume live inside the Yenime player.
-              </span>
-            </p>
 
             <section className="watch-about">
               <SectionHeader eyebrow="About this series" title={title} />
@@ -589,7 +520,7 @@ export function WatchPage() {
             {nextEpisode ? (
               <Link to={`/watch/${detail.id}/${nextEpisode}`} className="up-next">
                 <span className="up-next__label">
-                  <Icon name="play" size={12} /> Up next
+                  <Icon name="play" size={11} /> Up next
                 </span>
                 <span className="up-next__media">
                   {detail.streamingEpisodes[nextEpisode - 1]?.thumbnail ?? detail.banner ?? detail.cover ? (
@@ -614,7 +545,7 @@ export function WatchPage() {
             ) : (
               <div className="up-next up-next--end">
                 <span className="up-next__label">
-                  <Icon name="check" size={12} /> Final episode
+                  <Icon name="check" size={11} /> Final episode
                 </span>
                 <p>That was the last available episode of {title}.</p>
                 <Link to="/explore" className="btn btn--ghost btn--sm">
@@ -636,14 +567,17 @@ export function WatchPage() {
                 </div>
                 <div className="info-row">
                   <dt>Audio</dt>
-                  <dd>{dub ? 'English dub' : 'Japanese with subtitles'}</dd>
+                  <dd>{audio === 'dub' ? 'English dub' : 'Japanese with subtitles'}</dd>
                 </div>
+                {playback?.serverName ? (
+                  <div className="info-row">
+                    <dt>Server</dt>
+                    <dd>{playback.serverName}</dd>
+                  </div>
+                ) : null}
               </dl>
               <div className="watch-side__actions">
-                <button
-                  className="btn btn--ghost btn--sm"
-                  onClick={() => library.toggleWatchlist(detail)}
-                >
+                <button className="btn btn--ghost btn--sm" onClick={() => library.toggleWatchlist(detail)}>
                   <Icon
                     name={libraryState.watchlist[String(detail.id)] ? 'bookmarkFilled' : 'bookmark'}
                     size={15}
@@ -658,8 +592,8 @@ export function WatchPage() {
 
             <div className="side-card side-card--note">
               <p>
-                ASH remembers your progress in this browser. No account, no tracking, no profile —
-                just local storage.
+                Progress, audio track and volume stay in this browser. No account, no tracking, no
+                profile.
               </p>
             </div>
           </aside>

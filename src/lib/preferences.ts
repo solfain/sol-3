@@ -17,6 +17,8 @@ export interface Preferences {
   blurSpoilers: boolean;
   reduceMotion: boolean;
   heroMotion: boolean;
+  volume: number;
+  playbackRate: number;
 }
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -30,7 +32,11 @@ export const DEFAULT_PREFERENCES: Preferences = {
   blurSpoilers: false,
   reduceMotion: false,
   heroMotion: true,
+  volume: 1,
+  playbackRate: 1,
 };
+
+const RATES = [0.75, 1, 1.25, 1.5, 2];
 
 export const THEME_OPTIONS: { value: ThemeKey; label: string; description: string }[] = [
   { value: 'ash', label: 'Ash', description: 'Charcoal black with warm ivory type' },
@@ -67,6 +73,13 @@ const sanitize = (raw: unknown): Preferences => {
     blurSpoilers: value.blurSpoilers === true,
     reduceMotion: value.reduceMotion === true,
     heroMotion: value.heroMotion !== false,
+    volume:
+      typeof value.volume === 'number' && value.volume >= 0 && value.volume <= 1
+        ? Math.round(value.volume * 100) / 100
+        : DEFAULT_PREFERENCES.volume,
+    playbackRate: RATES.includes(Number(value.playbackRate))
+      ? Number(value.playbackRate)
+      : DEFAULT_PREFERENCES.playbackRate,
   };
 };
 

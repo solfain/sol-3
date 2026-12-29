@@ -34,8 +34,8 @@ const STEPS = [
   },
   {
     number: '02',
-    title: 'Yenime handles playback',
-    body: 'Episodes are embedded from the Yenime player using the same AniList id, in sub or dub, with their own subtitles and skip-intro support.',
+    title: 'AniFlow resolves the stream',
+    body: 'AniFlow turns the AniList id into a real HLS manifest — every source server, every audio track, WebVTT subtitles and AniSkip intro markers. ASH plays that manifest natively instead of hiding it behind an iframe.',
   },
   {
     number: '03',
@@ -109,8 +109,8 @@ export function AboutPage() {
                 AniList
               </a>
               , the best-maintained open anime database there is. Episode streaming is delivered by{' '}
-              <a className="text-link" href="https://api.yenime.net" target="_blank" rel="noreferrer noopener">
-                Yenime
+              <a className="text-link" href="https://api.aniflow.cc" target="_blank" rel="noreferrer noopener">
+                AniFlow
               </a>
               . ASH hosts no video files of its own and claims no ownership of the series shown.
             </p>

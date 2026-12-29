@@ -90,7 +90,7 @@ export function LibraryPage() {
               <div className="library-section__head">
                 <p className="library-section__hint">
                   Sorted by the last thing you watched. Progress is saved every few seconds while a
-                  Yenime episode plays.
+                  AniFlow episode plays.
                 </p>
                 <ClearAction
                   label="Clear progress"

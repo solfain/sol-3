@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { cleanup } from '@testing-library/react';
+import { clearPlaybackCache } from '../api/aniflow';
 import { clearApiCache } from '../api/client';
 import { library } from '../lib/library';
 import { preferences } from '../lib/preferences';
@@ -38,6 +39,7 @@ beforeEach(() => {
   window.localStorage.clear();
   window.sessionStorage.clear();
   clearApiCache();
+  clearPlaybackCache();
   library.clearAll();
   preferences.reset();
 });

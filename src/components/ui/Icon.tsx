@@ -34,6 +34,10 @@ export type IconName =
   | 'close'
   | 'menu'
   | 'volume'
+  | 'volumeMuted'
+  | 'pip'
+  | 'speed'
+  | 'skip'
   | 'fullscreen'
   | 'fullscreenExit'
   | 'external'
@@ -152,6 +156,26 @@ const PATHS: Record<IconName, JSX.Element> = {
       <path d="M15.2 9.4a3.6 3.6 0 0 1 0 5.2M17.8 7a7 7 0 0 1 0 10" />
     </>
   ),
+  volumeMuted: (
+    <>
+      <path d="M4.6 9.4h3l4-3.4v12l-4-3.4h-3z" />
+      <path d="m15.4 10.2 4 3.6M19.4 10.2l-4 3.6" />
+    </>
+  ),
+  pip: (
+    <>
+      <rect x="3.4" y="5.2" width="17.2" height="13.6" rx="1.6" />
+      <rect x="12.4" y="11.6" width="6.4" height="5.4" rx="0.8" />
+    </>
+  ),
+  speed: (
+    <>
+      <circle cx="12" cy="12.6" r="7.2" />
+      <path d="M12 12.6 15 9.4" />
+      <path d="M9.4 3.4h5.2" />
+    </>
+  ),
+  skip: <path d="M5.4 5.4v13.2L15 12zM17.6 5.4v13.2" />,
   fullscreen: <path d="M4.4 9V4.4H9M15 4.4h4.6V9M19.6 15v4.6H15M9 19.6H4.4V15" />,
   fullscreenExit: <path d="M9 4.4V9H4.4M19.6 9H15V4.4M15 19.6V15h4.6M4.4 15H9v4.6" />,
   external: (
@@ -263,7 +287,11 @@ export interface IconProps extends Omit<SVGProps<SVGSVGElement>, 'name'> {
 
 export function Icon({ name, size = 20, strokeWidth = 1.6, ...rest }: IconProps) {
   const filled =
-    name === 'play' || name === 'pause' || name === 'next' || name === 'prev';
+    name === 'play' ||
+    name === 'pause' ||
+    name === 'next' ||
+    name === 'prev' ||
+    name === 'skip';
   return (
     <svg
       viewBox="0 0 24 24"

@@ -129,7 +129,7 @@ export function SettingsPage() {
           <div className="settings__group-head">
             <span className="eyebrow">Playback</span>
             <h2>Watching</h2>
-            <p>Controls that ASH itself can honour around the embedded Yenime player.</p>
+            <p>Controls ASH applies to its own player.</p>
           </div>
 
           <div className="settings__stack">
@@ -151,7 +151,7 @@ export function SettingsPage() {
 
             <Toggle
               label="Autoplay next episode"
-              description="When the Yenime player reports an episode has ended, ASH queues the next one."
+              description="When an episode ends, ASH queues the next one."
               checked={prefs.autoplayNext}
               onChange={(value) => preferences.update('autoplayNext', value)}
             />
@@ -289,7 +289,7 @@ export function SettingsPage() {
           <p className="settings__footnote">
             Storage keys: <code>ash:library:v1</code>, <code>ash:preferences:v1</code>, plus a short-lived
             <code> ash:api:</code> response cache in session storage. Nothing leaves your device except
-            requests to AniList and Yenime.
+            requests to AniList and AniFlow.
           </p>
         </section>
       </div>
