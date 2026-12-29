@@ -5,9 +5,9 @@ import { slugify } from '../../lib/format';
 import { genreTint } from '../../lib/genreTint';
 import { Icon } from '../ui/Icon';
 
-export function GenreStrip({ limit = 12 }: { limit?: number }) {
+function items(limit: number) {
   return (
-    <div className="genre-strip">
+    <>
       {GENRE_ORDER.slice(0, limit).map((genre) => (
         <Link
           key={genre}
@@ -23,6 +23,23 @@ export function GenreStrip({ limit = 12 }: { limit?: number }) {
         <span>All genres</span>
         <Icon name="arrowRight" size={14} />
       </Link>
+    </>
+  );
+}
+
+export function GenreStrip({ limit = 12, marquee = false }: { limit?: number; marquee?: boolean }) {
+  if (!marquee) {
+    return <div className="genre-strip">{items(limit)}</div>;
+  }
+
+  return (
+    <div className="genre-marquee">
+      <div className="genre-marquee__track">
+        <div className="genre-strip genre-strip--run">{items(limit)}</div>
+        <div className="genre-strip genre-strip--run" aria-hidden="true">
+          {items(limit)}
+        </div>
+      </div>
     </div>
   );
 }

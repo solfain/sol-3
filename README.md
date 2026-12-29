@@ -133,8 +133,16 @@ Not a component-library theme. The rules:
   comes from soft accent/violet washes at the page edges, never from frosted panels.
 - **Editorial rhythm.** Numbered section headers (`02 — Trending`), a gradient footer wordmark, a
   film grain layer at 3% opacity, mono metadata rows with vertical ticks instead of bullet dots.
-- **Motion that behaves.** One easing family, 120–420 ms, hero drift only on the active slide,
-  everything switchable off (setting + `prefers-reduced-motion`).
+- **Light that moves.** Four blurred colour blobs drift behind the page, a two-pixel scroll
+  progress bar is driven by a CSS scroll timeline, the header carries a travelling gradient
+  hairline, and display type (brand, hero, section titles) is filled with slow gradient shifts.
+- **Gradients with a job.** Artwork is colour-graded toward its own tint, cards draw a masked
+  gradient ring and a sheen on hover, buttons sweep their fill, the CTA band has a moving
+  gradient border. No gradient appears without a colour source behind it.
+- **Motion that behaves.** One easing family. Cards enter in a 45 ms stagger, sections fade and
+  unblur once via IntersectionObserver, the genre strip runs as a marquee that pauses on hover and
+  focus, rows scroll with the edge-aware arrows. All of it is flattened by the reduced-motion
+  setting and `prefers-reduced-motion`.
 
 ---
 

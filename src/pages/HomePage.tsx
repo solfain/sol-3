@@ -11,6 +11,7 @@ import { SpotlightCard } from '../components/media/SpotlightCard';
 import { ErrorState, EmptyState } from '../components/ui/States';
 import { HeroSkeleton, RowSkeleton } from '../components/ui/Skeletons';
 import { Icon } from '../components/ui/Icon';
+import { Reveal } from '../components/ui/Reveal';
 import { useApi } from '../lib/useApi';
 import { fromStoredAnime, selectContinueWatching, selectTopGenres, useLibrary } from '../lib/library';
 import { seasonLabel } from '../lib/format';
@@ -37,7 +38,7 @@ function Row({
 }) {
   if (!items.length) return null;
   return (
-    <section className="section">
+    <Reveal as="section" className="section">
       <SectionHeader
         index={index}
         eyebrow={eyebrow}
@@ -55,7 +56,7 @@ function Row({
           />
         ))}
       </CardRow>
-    </section>
+    </Reveal>
   );
 }
 
@@ -124,7 +125,7 @@ export function HomePage() {
       {feed.data && heroItems.length > 0 ? <HeroSlider items={heroItems} /> : <HeroSkeleton />}
 
       {continueEntries.length > 0 ? (
-        <section className="section section--continue">
+        <Reveal as="section" className="section section--continue">
           <SectionHeader
             index="01"
             eyebrow="Pick up where you left off"
@@ -141,7 +142,7 @@ export function HomePage() {
               />
             ))}
           </CardRow>
-        </section>
+        </Reveal>
       ) : null}
 
       {!feed.data && feed.loading ? (
@@ -184,7 +185,7 @@ export function HomePage() {
           />
 
           {spotlight.length >= 3 ? (
-            <section className="section">
+            <Reveal as="section" className="section">
               <SectionHeader
                 index="05"
                 eyebrow="Quiet masterpieces"
@@ -196,7 +197,7 @@ export function HomePage() {
                   <SpotlightCard key={anime.id} anime={anime} rank={index + 1} />
                 ))}
               </div>
-            </section>
+            </Reveal>
           ) : null}
 
           <Row
@@ -230,7 +231,7 @@ export function HomePage() {
             />
           ) : null}
 
-          <section className="section section--genres">
+          <Reveal as="section" className="section section--genres">
             <SectionHeader
               index="09"
               eyebrow="Find your frequency"
@@ -238,10 +239,10 @@ export function HomePage() {
               description="From quiet slice-of-life to mecha epics — every mood has a doorway."
               action={{ label: 'All genres', to: '/genres' }}
             />
-            <GenreStrip />
-          </section>
+            <GenreStrip marquee />
+          </Reveal>
 
-          <section className="section">
+          <Reveal as="section" className="section" variant="scale">
             <div className="cta-band">
               <div className="cta-band__copy">
                 <span className="eyebrow">The full catalogue</span>
@@ -260,7 +261,7 @@ export function HomePage() {
                 </Link>
               </div>
             </div>
-          </section>
+          </Reveal>
         </>
       ) : null}
 
