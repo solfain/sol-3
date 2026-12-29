@@ -229,12 +229,14 @@ export function VideoPlayer({
     return () => video.removeEventListener('loadedmetadata', apply);
   }, [subtitle, tracks.length]);
 
-  /* Default subtitle: on for subtitled audio, off for dubs. */
+  /* Default subtitle is chosen once per source, so a manual "Off" sticks. */
+  const subtitleFor = useRef<string | null>(null);
   useEffect(() => {
+    if (subtitleFor.current === src) return;
+    subtitleFor.current = src;
     const preferred = tracks.find((entry) => entry.default) ?? tracks[0];
     setSubtitle(preferred ? preferred.id : '');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tracks.length, subtitleLabel]);
+  }, [src, tracks]);
 
   /* ---------------- video events ---------------- */
 
@@ -430,6 +432,11 @@ export function VideoPlayer({
       }
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (!src) return;
+
+      /* Space and Enter belong to whatever control has focus. */
+      const interactive =
+        target?.closest('button, a, select, [role="button"], [role="slider"]') ?? null;
+      if (interactive && (event.key === ' ' || event.key === 'Enter')) return;
 
       switch (event.key.toLowerCase()) {
         case ' ':
