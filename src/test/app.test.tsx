@@ -262,7 +262,7 @@ describe('ASH — library & settings', () => {
   it('renders the custom 404 route', async () => {
     renderAt('/a-page-that-does-not-exist');
     expect(
-      await screen.findByRole('heading', { name: /drifted out of frame/i }),
+      await screen.findByRole('heading', { name: /^page not found\.?$/i }),
     ).toBeInTheDocument();
   });
 });

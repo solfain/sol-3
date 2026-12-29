@@ -133,15 +133,15 @@ Not a component-library theme. The rules:
   comes from soft accent/violet washes at the page edges, never from frosted panels.
 - **Editorial rhythm.** Numbered section headers (`02 — Trending`), a gradient footer wordmark, a
   film grain layer at 3% opacity, mono metadata rows with vertical ticks instead of bullet dots.
-- **Light that moves.** Four blurred colour blobs drift behind the page, a two-pixel scroll
-  progress bar is driven by a CSS scroll timeline, the header carries a travelling gradient
-  hairline, and display type (brand, hero, section titles) is filled with slow gradient shifts.
-- **Gradients with a job.** Artwork is colour-graded toward its own tint, cards draw a masked
-  gradient ring and a sheen on hover, buttons sweep their fill, the CTA band has a moving
-  gradient border. No gradient appears without a colour source behind it.
-- **Motion that behaves.** One easing family. Cards enter in a 45 ms stagger, sections fade and
-  unblur once via IntersectionObserver, the genre strip runs as a marquee that pauses on hover and
-  focus, rows scroll with the edge-aware arrows. All of it is flattened by the reduced-motion
+- **Photography supplies the colour.** Artwork is full-bleed behind the hero and fills every
+  poster; scrims are plain black so the image keeps its own hue. The interface adds colour in
+  small, deliberate places: a solid accent label above the headline, accent actions, gold scores,
+  a green live dot, and a hairline that takes the poster's tint on hover.
+- **No decorative gradients.** Display type is solid paper, the footer wordmark is outlined, and
+  there are no blurred colour fields, glows, sheen sweeps, gradient rings or animated borders.
+- **Motion that behaves.** One easing family and small distances: entries settle 12–14 px on a
+  30 ms stagger, cards lift 3 px, the hero drifts on the active slide, and a two-pixel reading
+  progress rule is driven by a CSS scroll timeline. Everything is flattened by the reduced-motion
   setting and `prefers-reduced-motion`.
 
 ---
