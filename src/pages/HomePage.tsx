@@ -160,7 +160,7 @@ export function HomePage() {
             index="02"
             eyebrow="What everyone is watching"
             title="Trending right now"
-            description="The series climbing AniList fastest today."
+            description="Ranked by what AniList users are watching now."
             action={{ label: 'All trending', to: '/trending' }}
             ranked
             eager
@@ -171,7 +171,7 @@ export function HomePage() {
             index="03"
             eyebrow={`Season spotlight · ${seasonName}`}
             title={`New this ${feed.data.season.season.toLowerCase()}`}
-            description="Currently airing series from the season that is running now."
+            description="Airing this season."
             action={{ label: 'Browse season', to: `/explore?season=${feed.data.season.year}-${feed.data.season.season.toLowerCase()}&sort=popularity` }}
           />
 
@@ -190,7 +190,7 @@ export function HomePage() {
                 index="05"
                 eyebrow="Quiet masterpieces"
                 title="Critically acclaimed"
-                description="The highest-scoring works on AniList — worth every minute."
+                description="The highest AniList scores in the catalogue."
               />
               <div className="spotlight-grid">
                 {spotlight.map((anime, index) => (
@@ -205,7 +205,7 @@ export function HomePage() {
             index="06"
             eyebrow="Fresh episodes"
             title="Recently updated"
-            description="Episodes that landed in the last few hours."
+            description="New episodes, most recent first."
             action={{ label: 'Latest updates', to: '/latest' }}
           />
 
@@ -214,7 +214,7 @@ export function HomePage() {
             index="07"
             eyebrow="New in the catalogue"
             title="Recently added"
-            description="The newest entries added to the database."
+            description="Just added to the catalogue."
           />
 
           {recommendedItems.length > 0 ? (
@@ -234,22 +234,21 @@ export function HomePage() {
           <Reveal as="section" className="section section--genres">
             <SectionHeader
               index="09"
-              eyebrow="Find your frequency"
+              eyebrow="All genres"
               title="Browse by genre"
-              description="From quiet slice-of-life to mecha epics — every mood has a doorway."
+              description="Nineteen genres, from slice-of-life to mecha."
               action={{ label: 'All genres', to: '/genres' }}
             />
-            <GenreStrip marquee />
+            <GenreStrip />
           </Reveal>
 
           <Reveal as="section" className="section" variant="scale">
             <div className="cta-band">
               <div className="cta-band__copy">
                 <span className="eyebrow">The full catalogue</span>
-                <h2>There is always one more world to fall into.</h2>
+                <h2>Every series AniList tracks, in one catalogue.</h2>
                 <p>
-                  Hundreds of series and films, filtered by season, format and mood. No account, no
-                  queue, no noise — just the next story.
+                  Filter by season, format and genre. Nothing to sign up for.
                 </p>
               </div>
               <div className="cta-band__actions">

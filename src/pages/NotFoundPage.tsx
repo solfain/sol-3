@@ -18,10 +18,9 @@ export function NotFoundPage() {
           404
         </span>
         <span className="eyebrow">Lost signal</span>
-        <h1 className="not-found__title">This page drifted out of frame.</h1>
+        <h1 className="not-found__title">Page not found.</h1>
         <p className="not-found__text">
-          The link may be old, mistyped, or the title was removed. The catalogue is still right here
-          though — and this season is very good.
+          The link is either old, mistyped, or pointing at a title that has been removed.
         </p>
         <div className="not-found__actions">
           <Link to="/" className="btn btn--primary">

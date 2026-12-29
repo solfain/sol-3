@@ -18,9 +18,7 @@ body {
   margin: 0;
   min-height: 100vh;
   background:
-    radial-gradient(58rem 38rem at 12% -8%, var(--accent-wash), transparent 62%),
-    radial-gradient(46rem 34rem at 92% 2%, color-mix(in srgb, var(--violet) 15%, transparent), transparent 64%),
-    radial-gradient(52rem 40rem at 46% 106%, color-mix(in srgb, var(--cyan) 7%, transparent), transparent 66%),
+    radial-gradient(54rem 30rem at 6% -12%, var(--accent-wash), transparent 62%),
     var(--bg);
   background-attachment: fixed;
   color: var(--text);
@@ -343,14 +341,12 @@ hr {
 
 .btn--primary {
   background: var(--accent);
-  color: #170704;
+  color: #1a0703;
   border-color: var(--accent);
-  box-shadow: 0 12px 34px -16px var(--accent-glow);
 }
 .btn--primary:hover {
   background: var(--accent-soft);
   border-color: var(--accent-soft);
-  box-shadow: 0 16px 38px -14px var(--accent-glow);
 }
 
 .btn--ghost {
@@ -614,8 +610,7 @@ hr {
 }
 .segmented__option.is-active {
   background: var(--accent);
-  color: #170704;
-  box-shadow: 0 6px 18px -10px var(--accent-glow);
+  color: #1a0703;
 }
 
 .segmented--sm .segmented__option {

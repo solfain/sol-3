@@ -30,7 +30,7 @@ export function GenresPage() {
       <PageHeader
         eyebrow="Browse"
         title="Every genre, one doorway each"
-        description="Pick a mood. ASH keeps the catalogue honest — the artwork below is pulled from real, popular series in each genre."
+        description="Each genre shows artwork from a popular series in it."
       />
 
       <div className="shell">

@@ -3,7 +3,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { subscribeToApiHealth } from '../../api/client';
 import { applyPreferences, usePreferences } from '../../lib/preferences';
 import { Header } from './Header';
-import { Aurora, ScrollProgress } from './Ambient';
+import { ScrollProgress } from './Ambient';
 import { Footer } from './Footer';
 import { SearchOverlay } from './SearchOverlay';
 import { Icon } from '../ui/Icon';
@@ -66,7 +66,6 @@ export function Layout() {
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <Aurora />
       <ScrollProgress />
       <Header onOpenSearch={() => setSearchOpen(true)} />
       <main id="main">
