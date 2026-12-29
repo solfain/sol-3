@@ -1,0 +1,23 @@
+/** Short editorial lines for genre pages — original copy, not API data. */
+export const GENRE_BLURBS: Record<string, string> = {
+  Action: 'Momentum, stakes and choreography. The genre that made anime a global language.',
+  Adventure: 'Long roads, strange crews and horizons that keep moving further away.',
+  Comedy: 'Timing, chaos and the exact right amount of nonsense.',
+  Drama: 'Quiet rooms, hard choices, and the feelings that arrive a beat late.',
+  Fantasy: 'Other worlds with their own weather, politics and magic.',
+  'Sci-Fi': 'Futures that ask questions instead of answering them.',
+  Romance: 'The unbearable, beautiful arithmetic of two people almost saying it.',
+  'Slice of Life': 'Ordinary days, observed closely enough to become extraordinary.',
+  Supernatural: 'Something is in the room that should not be. Nobody mentions it.',
+  Mystery: 'A question with teeth. Follow it as far as it goes.',
+  Psychological: 'Stories that get inside the frame and rearrange the furniture.',
+  Thriller: 'Held breath, ticking clocks, and the cost of one more minute.',
+  Sports: 'Sweat, teamwork and the terrible joy of a final whistle.',
+  Music: 'Performance, practice rooms, and sound rendered as light.',
+  Mecha: 'Steel, scale and the people small enough to fit inside it.',
+  Horror: 'Dread built slowly, then all at once.',
+  Ecchi: 'Playful, flirty and stylised — light on its feet.',
+  'Mahou Shoujo': 'Transformation, friendship and magic with real consequences.',
+  'Boys Love': 'Romance between men, told with warmth and care.',
+  'Girls Love': 'Romance between women, told with warmth and care.',
+};

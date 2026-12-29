@@ -1,0 +1,128 @@
+/* ------------------------------------------------------------------
+   ASH — design tokens
+   A quiet, cinematic system: ink backgrounds, warm ivory type,
+   a single ember accent used sparingly.
+------------------------------------------------------------------ */
+
+:root {
+  color-scheme: dark;
+
+  --font-display: 'Sora Variable', 'Sora', 'Segoe UI', system-ui, sans-serif;
+  --font-body: 'Inter Variable', 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+
+  --text-xs: 0.6875rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.9375rem;
+  --text-md: 1.0625rem;
+  --text-lg: clamp(1.25rem, 1.1rem + 0.6vw, 1.6rem);
+  --text-xl: clamp(1.6rem, 1.2rem + 1.5vw, 2.5rem);
+  --text-2xl: clamp(2rem, 1.2rem + 3.2vw, 4.2rem);
+  --text-hero: clamp(2.4rem, 1.1rem + 5.4vw, 6.2rem);
+
+  --gutter: clamp(1rem, 3vw, 3.5rem);
+  --shell: 1700px;
+  --header-h: 76px;
+  --bottomnav-h: 68px;
+
+  --r-xs: 6px;
+  --r-sm: 9px;
+  --r-md: 13px;
+  --r-lg: 18px;
+  --r-xl: 26px;
+  --r-pill: 999px;
+
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur: 0.26s;
+  --dur-slow: 0.6s;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 18px 40px -22px rgba(0, 0, 0, 0.85);
+  --shadow-lg: 0 40px 90px -50px rgba(0, 0, 0, 0.95);
+
+  --gold: #f2c368;
+}
+
+/* Base tones ---------------------------------------------------- */
+[data-theme='ash'] {
+  --bg: #07080a;
+  --bg-elevated: #0b0d12;
+  --surface: #10131a;
+  --surface-2: #161a23;
+  --surface-3: #1e232e;
+  --line: rgba(255, 255, 255, 0.075);
+  --line-strong: rgba(255, 255, 255, 0.14);
+  --text: #f3f1ed;
+  --text-2: #b4b8c4;
+  --text-3: #7c8192;
+  --scrim: rgba(7, 8, 10, 0.72);
+}
+
+[data-theme='midnight'] {
+  --bg: #060911;
+  --bg-elevated: #0a0f1a;
+  --surface: #0f1624;
+  --surface-2: #141d2e;
+  --surface-3: #1b263a;
+  --line: rgba(190, 214, 255, 0.09);
+  --line-strong: rgba(190, 214, 255, 0.18);
+  --text: #eff3fb;
+  --text-2: #aebbd2;
+  --text-3: #78879f;
+  --scrim: rgba(6, 9, 17, 0.74);
+}
+
+[data-theme='ink'] {
+  --bg: #000000;
+  --bg-elevated: #050506;
+  --surface: #0a0a0b;
+  --surface-2: #101012;
+  --surface-3: #17171a;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.16);
+  --text: #f7f6f3;
+  --text-2: #b7b7bb;
+  --text-3: #7b7b81;
+  --scrim: rgba(0, 0, 0, 0.8);
+}
+
+/* Accents ------------------------------------------------------- */
+[data-accent='ember'] {
+  --accent: #ff5b3a;
+  --accent-soft: #ff8a63;
+  --accent-deep: #c33b1f;
+  --accent-ink: #150805;
+  --accent-glow: rgba(255, 91, 58, 0.38);
+  --accent-wash: rgba(255, 91, 58, 0.12);
+  --accent-hairline: rgba(255, 91, 58, 0.34);
+}
+
+[data-accent='aurora'] {
+  --accent: #6a8dff;
+  --accent-soft: #9db4ff;
+  --accent-deep: #3f5ed8;
+  --accent-ink: #050916;
+  --accent-glow: rgba(106, 141, 255, 0.36);
+  --accent-wash: rgba(106, 141, 255, 0.13);
+  --accent-hairline: rgba(106, 141, 255, 0.36);
+}
+
+[data-accent='jade'] {
+  --accent: #3ddc97;
+  --accent-soft: #86f0c2;
+  --accent-deep: #16a06a;
+  --accent-ink: #03130d;
+  --accent-glow: rgba(61, 220, 151, 0.32);
+  --accent-wash: rgba(61, 220, 151, 0.12);
+  --accent-hairline: rgba(61, 220, 151, 0.34);
+}
+
+[data-accent='sakura'] {
+  --accent: #ff6f9c;
+  --accent-soft: #ffa4c0;
+  --accent-deep: #cf3f70;
+  --accent-ink: #17060c;
+  --accent-glow: rgba(255, 111, 156, 0.34);
+  --accent-wash: rgba(255, 111, 156, 0.12);
+  --accent-hairline: rgba(255, 111, 156, 0.34);
+}
