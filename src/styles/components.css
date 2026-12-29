@@ -492,10 +492,10 @@
 
 .page-head__title {
   margin-top: 0.75rem;
-  font-size: var(--text-3xl);
+  font-size: clamp(2.1rem, 1.2rem + 3vw, 3.7rem);
   font-weight: 600;
-  letter-spacing: -0.04em;
-  line-height: 0.98;
+  letter-spacing: -0.045em;
+  line-height: 0.96;
 }
 
 .page-head__desc {
