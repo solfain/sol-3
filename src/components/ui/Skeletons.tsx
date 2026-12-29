@@ -15,9 +15,12 @@ export function RowSkeleton({ count = 7, title = true }: { count?: number; title
     <section className="section section--skeleton" aria-hidden="true">
       {title ? (
         <div className="section-head">
-          <div className="section-head__text">
-            <span className="skeleton skeleton--line" style={{ width: '88px', height: '10px' }} />
-            <span className="skeleton skeleton--line" style={{ width: '220px', height: '24px' }} />
+          <div className="section-head__label">
+            <span className="skeleton skeleton--line" style={{ width: '28px', height: '9px' }} />
+            <span className="skeleton skeleton--line" style={{ width: '96px', height: '9px' }} />
+          </div>
+          <div className="section-head__row">
+            <span className="skeleton skeleton--line" style={{ width: '220px', height: '22px' }} />
           </div>
         </div>
       ) : null}

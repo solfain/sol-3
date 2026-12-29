@@ -62,6 +62,10 @@ export function Footer() {
           </div>
         </div>
 
+        <div className="site-footer__wordmark" aria-hidden="true">
+          ASH
+        </div>
+
         <div className="site-footer__bottom">
           <p>© {new Date().getFullYear()} ASH. Built for the love of the medium.</p>
           <p className="site-footer__credits">

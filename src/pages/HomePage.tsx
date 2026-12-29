@@ -18,6 +18,7 @@ import { useDocumentTitle } from '../lib/useDocumentTitle';
 
 function Row({
   items,
+  index,
   eyebrow,
   title,
   description,
@@ -26,6 +27,7 @@ function Row({
   eager,
 }: {
   items: Anime[];
+  index?: string;
   eyebrow: string;
   title: string;
   description?: string;
@@ -36,7 +38,13 @@ function Row({
   if (!items.length) return null;
   return (
     <section className="section">
-      <SectionHeader eyebrow={eyebrow} title={title} description={description} action={action} />
+      <SectionHeader
+        index={index}
+        eyebrow={eyebrow}
+        title={title}
+        description={description}
+        action={action}
+      />
       <CardRow ariaLabel={title}>
         {items.map((anime, index) => (
           <AnimeCard
@@ -118,6 +126,7 @@ export function HomePage() {
       {continueEntries.length > 0 ? (
         <section className="section section--continue">
           <SectionHeader
+            index="01"
             eyebrow="Pick up where you left off"
             title="Continue watching"
             action={{ label: 'My library', to: '/library?tab=continue' }}
@@ -147,6 +156,7 @@ export function HomePage() {
         <>
           <Row
             items={feed.data.trending.slice(0, 14)}
+            index="02"
             eyebrow="What everyone is watching"
             title="Trending right now"
             description="The series climbing AniList fastest today."
@@ -157,6 +167,7 @@ export function HomePage() {
 
           <Row
             items={feed.data.seasonal}
+            index="03"
             eyebrow={`Season spotlight · ${seasonName}`}
             title={`New this ${feed.data.season.season.toLowerCase()}`}
             description="Currently airing series from the season that is running now."
@@ -165,6 +176,7 @@ export function HomePage() {
 
           <Row
             items={feed.data.popular}
+            index="04"
             eyebrow="All-time favourites"
             title="Most popular"
             description="The most followed anime in the AniList community."
@@ -174,6 +186,7 @@ export function HomePage() {
           {spotlight.length >= 3 ? (
             <section className="section">
               <SectionHeader
+                index="05"
                 eyebrow="Quiet masterpieces"
                 title="Critically acclaimed"
                 description="The highest-scoring works on AniList — worth every minute."
@@ -188,6 +201,7 @@ export function HomePage() {
 
           <Row
             items={feed.data.updated.slice(0, 16)}
+            index="06"
             eyebrow="Fresh episodes"
             title="Recently updated"
             description="Episodes that landed in the last few hours."
@@ -196,6 +210,7 @@ export function HomePage() {
 
           <Row
             items={feed.data.recent.slice(0, 16)}
+            index="07"
             eyebrow="New in the catalogue"
             title="Recently added"
             description="The newest entries added to the database."
@@ -204,6 +219,7 @@ export function HomePage() {
           {recommendedItems.length > 0 ? (
             <Row
               items={recommendedItems}
+              index="08"
               eyebrow={personalised ? `Because you like ${topGenres.slice(0, 2).join(' & ')}` : 'A good place to start'}
               title={personalised ? 'Picked for you' : 'Recommended for you'}
               description={
@@ -216,6 +232,7 @@ export function HomePage() {
 
           <section className="section section--genres">
             <SectionHeader
+              index="09"
               eyebrow="Find your frequency"
               title="Browse by genre"
               description="From quiet slice-of-life to mecha epics — every mood has a doorway."

@@ -5,6 +5,7 @@ import { CardRow } from '../components/media/CardRow';
 import { Icon } from '../components/ui/Icon';
 import { useApi } from '../lib/useApi';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
+import { SectionHeader } from '../components/media/SectionHeader';
 
 export function NotFoundPage() {
   useDocumentTitle('Page not found');
@@ -36,16 +37,13 @@ export function NotFoundPage() {
 
         {trending.data && trending.data.items.length > 0 ? (
           <section className="section not-found__trending">
-            <div className="section-head">
-              <div className="section-head__text">
-                <span className="eyebrow">While you are here</span>
-                <h2 className="section-head__title">Trending right now</h2>
-              </div>
-              <Link to="/trending" className="section-head__action">
-                All trending <Icon name="arrowRight" size={15} />
-              </Link>
-            </div>
-            <CardRow ariaLabel="Trending anime">
+        <SectionHeader
+          index="01"
+          eyebrow="While you are here"
+          title="Trending right now"
+          action={{ label: 'Explore catalogue', to: '/explore' }}
+        />
+        <CardRow ariaLabel="Trending anime">
               {trending.data.items.map((anime) => (
                 <AnimeCard key={anime.id} anime={anime} />
               ))}

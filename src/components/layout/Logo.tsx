@@ -6,8 +6,7 @@ export function Logo({ compact = false }: { compact?: boolean }) {
       <svg className="brand__mark" viewBox="0 0 32 32" aria-hidden="true">
         <defs>
           <linearGradient id="ash-mark" x1="16" y1="3" x2="16" y2="29" gradientUnits="userSpaceOnUse">
-            <stop offset="0" stopColor="var(--accent-soft)" />
-            <stop offset="0.55" stopColor="var(--accent)" />
+            <stop offset="0" stopColor="var(--accent)" />
             <stop offset="1" stopColor="var(--accent-deep)" />
           </linearGradient>
         </defs>

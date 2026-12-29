@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { PageHeader } from '../components/layout/PageHeader';
 import { Icon } from '../components/ui/Icon';
+import { SectionHeader } from '../components/media/SectionHeader';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
 
 const PRINCIPLES = [
@@ -82,12 +83,7 @@ export function AboutPage() {
         </section>
 
         <section className="about__how">
-          <div className="section-head">
-            <div className="section-head__text">
-              <span className="eyebrow">How it works</span>
-              <h2 className="section-head__title">Three moving parts</h2>
-            </div>
-          </div>
+          <SectionHeader index="01" eyebrow="How it works" title="Three moving parts" />
           <div className="steps">
             {STEPS.map((step) => (
               <article key={step.number} className="step">

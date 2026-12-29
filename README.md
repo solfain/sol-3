@@ -1,14 +1,14 @@
 # ASH
 
-A cinematic anime streaming front-end. Dark, warm and unhurried — the artwork leads, the interface
-stays out of the way.
-
-ASH is a complete, working product: browse the catalogue, filter it, search it, read a series in
-detail, watch episodes with subtitles or dub, and let your place be remembered — without an account.
+A cinematic anime front-end with a real player. Dark, editorial and unhurried — the artwork leads,
+the interface stays out of the way.
 
 ```
 Discovery → Detail → Episode → Playback → Library → Back in
 ```
+
+No accounts, no keys, no backend. Metadata comes from AniList, streams from AniFlow, and your place
+in a series lives in your browser.
 
 ---
 
@@ -16,43 +16,43 @@ Discovery → Detail → Episode → Playback → Library → Back in
 
 | Concern | Choice |
 | --- | --- |
-| UI | React 18 + TypeScript, hand-written component layer |
-| Routing | React Router 6 (lazy-loaded routes, URL-synced catalogue state) |
+| UI | React 18 + TypeScript, hand-written components |
+| Routing | React Router 6, lazy routes, URL-synced catalogue state |
 | Build | Vite 5 |
-| Styling | Plain CSS with design tokens (`src/styles`), self-hosted variable fonts |
-| State | Two dependency-free persisted stores (`useSyncExternalStore`) for library + preferences |
-| Data | AniList GraphQL (metadata), Yenime (playback embed) |
-| Tests | Vitest + jsdom + Testing Library (full journey, mocked transport) |
+| Styling | Plain CSS + design tokens, self-hosted variable fonts, no framework |
+| Player | `<video>` + hls.js (lazy chunk), native HLS on Safari |
+| State | Two dependency-free persisted stores via `useSyncExternalStore` |
+| Data | AniList GraphQL (metadata), AniFlow (stream resolution) |
+| Tests | Vitest + jsdom + Testing Library, 16 journey tests |
 
-No UI kit, no CSS framework, no state library, no icon package. Three runtime dependencies total.
+Runtime dependencies: `react`, `react-dom`, `react-router-dom`, `hls.js`. That's it.
 
 ---
 
 ## The two APIs, as they actually are
 
-**Yenime** (`https://api.yenime.net`) is not a JSON API. Its documented surface is:
+**AniList** — `https://graphql.anilist.co`. Field names come from the published `Media` / `Page`
+schema; nothing is invented. One aliased `Page` query builds the whole homepage.
+
+**AniFlow** — `https://api.aniflow.cc`.
 
 ```
-GET https://player.yenime.net/anime/ani/{anilistId}/{episode}[?dub=1]
-GET https://player.yenime.net/anime/mal/{malId}/{episode}[?dub=1]
+GET /api/anime/play?anilistId={id}&episode={n}&audio={sub|dub}[&server=]
+  → { success, streamUrl, audio, hasDub, audio_fallback, server, serverName,
+      subtitles[], intro {start,end}, outro {start,end}, servers[], refDuration }
 
-window.addEventListener('message', (event) => {
-  if (event.data?.type !== 'PLAYER_EVENT') return
-  const { event, currentTime, duration } = event.data.data
-  // play | pause | seeked | ended | timeupdate (every 5s)
-})
+GET /embed/anime/ani/{anilistId}/{episode}[?audio=sub|dub]   (standalone player)
+GET /meu8/anime/ani/{anilistId}/{episode}/audio="{language}" (raw playlist)
 ```
 
-So ASH embeds the player exactly as documented and reflects its **real** state: progress, play/pause,
-the `ended` event and autoplay-next all come from those postMessage events. Because the player is a
-cross-origin frame, ASH does not fake volume or speed sliders it cannot reach — that controls cluster
-lives inside the Yenime player, and the UI says so plainly on the watch page.
+The JSON route resolves every source server (katana, flow, kitty, yuri, zuri, buzz) and returns a
+proxied `.m3u8` — with `Access-Control-Allow-Origin: *` on the manifest, segment and subtitle
+proxies. That is what makes a native player possible: ASH loads the manifest into hls.js and surfaces
+volume, speed, quality levels, subtitle tracks, PiP, fullscreen and skip-intro itself, instead of
+delegating all of it to an iframe.
 
-**AniList** (`https://graphql.anilist.co`) supplies every piece of metadata, keyed by the same AniList
-id the player uses. Field names come from AniList's published `Media` / `Page` schema (`bannerImage`,
-`coverImage.extraLarge`, `nextAiringEpisode`, `relations`, `recommendations`, `characters`,
-`streamingEpisodes`, `rankings`, `stats`, `GenreCollection`, …). Nothing is invented; where the API has
-no value, ASH renders nothing rather than placeholder content.
+When a resolution fails, ASH says which episode and offers the escape hatches that exist (retry,
+switch server, sub/dub, raw `.m3u8`, AniFlow's own player). It never pretends to play.
 
 ### Integration layer
 
@@ -60,70 +60,78 @@ no value, ASH renders nothing rather than placeholder content.
 src/api/
   queries.ts    GraphQL documents (card + detail fragments, aliased home feed)
   client.ts     POST transport: pacing, dedupe, TTL cache, retry/backoff, health channel
-  normalize.ts  defensive raw → domain mapping (null-safe for obscure entries)
-  anime.ts      the only service the UI may call (feed, catalogue, detail, genres, recommendations)
-  yenime.ts     embed URL builder + validated PLAYER_EVENT parser
+  normalize.ts  defensive raw → domain mapping
+  anime.ts      the only metadata service the UI may call
+  aniflow.ts    playback resolution, embed/manifest builders, 8-minute cache
 ```
 
-Highlights:
-
-- **Pacing** — requests are spaced ≥480 ms apart, well under AniList's ~90 req/min ceiling.
-- **Caching** — memory + `sessionStorage` with per-query TTLs (5 min feeds, 20 min detail, 24 h genres),
-  pruned by entry count and size.
-- **Retry** — 429s honour `Retry-After`; transient 5xx/network errors back off twice; a small health
-  channel surfaces "AniList is throttling — retrying" instead of silently hanging.
-- **Query budget** — the homepage is a single GraphQL request using aliased `Page` selections.
+- **Pacing** — AniList requests are spaced ≥480 ms apart, well under its rate limit.
+- **Caching** — memory + `sessionStorage` with per-query TTLs (5 min feeds, 20 min detail, 24 h
+  genres). Playback resolutions are cached for 8 minutes per episode/audio/server.
+- **Retry** — 429s honour `Retry-After`, transient errors back off twice, and a health channel
+  surfaces throttling in the UI rather than hanging silently.
 - **Safety** — `isAdult: false` on every catalogue query.
 
 ---
 
 ## What is in the product
 
-**Home** — cinematic featured slider (real banners, synopsis, pause on hover, numbered indicators),
-continue watching, ranked trending, season spotlight, most popular, critically-acclaimed mosaic,
-recently updated, recently added, personalised recommendations (falls back to curated top-rated when
-your library is empty), genre strip.
+**Home** — featured slider with editorial index bars, continue watching, ranked trending, season
+spotlight, most popular, a critically-acclaimed mosaic, recently updated, recently added, picks that
+follow your library (with a curated fallback for new visitors), genre strip, closing call to action.
 
-**Explore** — full catalogue with genre, season, format, status and seven sort orders. Every filter is
-URL state, so any view is shareable. 30 per page with numbered pagination and a live total count.
+**Explore** — the full catalogue with genre, season, format, status and seven sort orders. Every
+filter is URL state; 30 per page with numbered pagination and a live total.
 
-**Search** — ⌘K / `/` overlay with debounced instant suggestions, keyboard navigation, recent searches
-(removable), and a full results page with posters, filters and honest empty/error states.
+**Search** — ⌘K / `/` overlay with debounced suggestions, arrow-key navigation, removable recent
+searches, and a full results page with honest empty and error states.
 
-**Genres** — index of real AniList genres, each tile backed by artwork from a genuinely popular series
-in that genre, plus individual genre pages with a local blurb, sibling genres and sortable listings.
+**Genres** — the real AniList genre list, each tile backed by artwork from a popular series in that
+genre, plus genre pages with a local blurb, siblings and sortable listings.
 
-**Anime detail** — full-bleed banner, poster, alternate titles, score/status/runtime/studio, genre
-links, airing countdown, synopsis with optional spoiler blur, complete episode picker (chunked for
-1,000-episode shows, searchable by title), characters with Japanese voice actors, relation groups,
-community recommendations, information table, community status bar, tags and external links.
+**Anime detail** — banner, poster, alternate titles, score/status/runtime/studio, genre links, an
+airing countdown, a spoiler-blurred synopsis, the full episode picker (chunked, filterable), cast with
+Japanese voice actors, relation groups, recommendations, information table, community status bar,
+tags and external links.
 
-**Watch** — genuine Yenime embed with SUB/DUB (documented `?dub=1`), previous/next, episode jump and
-nearby-episode rail with real thumbnails when AniList provides them, live progress and timecode from
-player events, wrapper fullscreen, keyboard shortcuts (`N` `P` `F` `D`), autoplay-next countdown,
-watch-history and progress persistence, up-next card, and a watchdog that offers reload / other audio /
-open-in-new-tab if the player never reports.
+**Watch** — AniFlow resolution per episode, native player (space/k, ←/→, ↑/↓, `M`, `C`, `F`),
+sub/dub, server picker, subtitle tracks, skip intro/outro, resume from your last position, real
+progress persistence, autoplay-next countdown, episode rail with thumbnails, up-next card, `.m3u8`
+escape hatch.
 
-**Library** — continue watching, watchlist, favourites, episode history; removal, per-section clearing,
-and JSON export.
+**Library** — continue watching, watchlist, favourites, episode history; removal, per-section
+clearing, JSON export.
 
-**Settings** — three themes, four accents, default audio, autoplay + countdown, progress saving, title
-language (English/Romaji), spoiler blur, reduced motion, hero rotation, storage stats, cache clearing
-and two-step destructive actions.
+**Settings** — three themes, four accents, default audio, playback speed, autoplay + countdown,
+progress saving, title language, spoiler blur, reduced motion, hero rotation, storage stats, cache
+clearing, two-step destructive actions.
 
-**Plus** — About, Contact (validated form that prepares a real message, with copy/mail-app handoff),
-Privacy, Terms, and a custom 404 that recommends something real instead.
+**Plus** — About, Contact (validated form with a real message handoff), Privacy, Terms, and a custom
+404 that recommends something real.
 
 ### Persistence
 
-All local, all inspectable:
-
 - `ash:library:v1` — watchlist, favourites, per-title progress (`episode`, `position`, `duration`),
-  episode history (200 entries), recent searches.
-- `ash:preferences:v1` — the settings above.
-- `ash:api:*` (session only) — short-lived AniList response cache.
+  200-entry episode history, recent searches.
+- `ash:preferences:v1` — theme, accent, audio, speed, volume, autoplay, reading preferences.
+- `ash:api:*` — session-only AniList cache.
 
-Stores are cross-tab aware, tolerant of corrupt JSON, and never require a login.
+---
+
+## Design
+
+Not a component-library theme. The rules:
+
+- **Ink and paper.** Near-black surfaces (`#0a0a0b`), warm off-white type (`#f2efe9`), one ember
+  accent used only for action, progress and focus, and muted brass for scores.
+- **Type does the work.** Bricolage Grotesque for display (tight, −0.04em), Inter for reading, and
+  JetBrains Mono for every micro-label, index and timestamp. All three are self-hosted variables.
+- **Hairlines, not glass.** Sections are separated by 1 px rules; grids are drawn with 1 px gaps over
+  a line-coloured background. Near-square geometry (2–4 px) except where a control needs a pill.
+- **Editorial rhythm.** Numbered section headers (`02 — Trending`), an outlined footer wordmark, a
+  film grain layer at 3% opacity, mono metadata rows with vertical ticks instead of bullet dots.
+- **Motion that behaves.** One easing family, 120–420 ms, hero drift only on the active slide,
+  everything switchable off (setting + `prefers-reduced-motion`).
 
 ---
 
@@ -133,53 +141,39 @@ Stores are cross-tab aware, tolerant of corrupt JSON, and never require a login.
 npm install
 npm run dev        # http://localhost:5173
 npm run build      # type-check + production build
-npm test           # 14 journey tests (Vitest + jsdom)
+npm test           # 16 journey tests
 ```
 
-The app talks to `graphql.anilist.co` and `player.yenime.net` directly from the browser, so both must
-be reachable and the AniList API must allow your origin (it sends permissive CORS headers for public
-queries). No keys, no backend, no accounts.
+The browser talks to `graphql.anilist.co` and `api.aniflow.cc` directly; both send permissive CORS
+headers for public reads. hls.js is a separate lazy chunk, loaded only when a player mounts, so the
+first paint never pays for it.
 
 ### Tests
 
-`src/test/app.test.tsx` drives the real UI through a mocked GraphQL transport (fixtures are test-only;
-production code never reads them):
+`src/test/app.test.tsx` drives the real UI against a mocked transport (fixtures are test-only):
 
 1. homepage renders the live feed shape
-2. API failure shows a retry state, not invented content
+2. AniList failure shows a retry state, not invented content
 3. catalogue filters write through to the URL
 4. latest page shows real airing countdowns
 5. genre tiles route to genre pages
 6. search overlay suggests, then hands off to results
-7. detail → watch builds the exact Yenime embed URL, records history, advances to the next episode
-8. dub toggle adds `?dub=1`
-9. PLAYER_EVENT progress is persisted to the library
-10. watchlist survives into the library
-11. theme preference applies to `<html>` and persists
-12. unknown routes render the custom 404
-13. progress saved on the watch page appears in the library and on the homepage
-14. an un-aired title refuses to load a player
-
----
-
-## Design notes
-
-- **Palette** — ink `#07080a` → charcoal surfaces, warm ivory type, one ember accent used only for
-  actions, progress and focus. Themes: Ash, Midnight (cool), Ink (true black).
-- **Type** — Sora for display, Inter for reading, both self-hosted variable fonts; tabular numerals
-  everywhere numbers matter.
-- **Motion** — a single easing family, short durations, hero drift on the active slide only, all of it
-  switchable off (setting + `prefers-reduced-motion`).
-- **Cards** — fixed 2:3 art with colour-matched loading backgrounds, score chip, hover zoom, stacked
-  quick actions, progress rail. Nothing animates that is not interactive.
-- **Layout** — one 1700 px shell, one gutter scale, one radius scale; sections share the same rhythm
-  on every page.
+7. detail → watch resolves an AniFlow manifest, records history, advances to the next episode
+8. dub switch hits the documented `audio=dub` parameter
+9. native `timeupdate` persists progress
+10. skip-intro appears inside the real intro window
+11. an unavailable stream explains itself instead of faking playback
+12. progress carries into the library and back to the homepage
+13. an un-aired title refuses to load a player
+14. watchlist persists into the library
+15. theme preference applies to `<html>` and persists
+16. unknown routes render the custom 404
 
 ---
 
 ## Attribution & limits
 
 Anime metadata and artwork belong to their respective owners and are provided by
-[AniList](https://anilist.co). Playback is delivered by [Yenime](https://api.yenime.net). ASH hosts no
-video files and claims no ownership of the series shown. If a stream is unavailable, that is a
-property of the upstream provider — the UI reports it honestly rather than pretending otherwise.
+[AniList](https://anilist.co). Streams are resolved and proxied by [AniFlow](https://api.aniflow.cc).
+ASH hosts no video files and claims no ownership of the series shown. If a source server has no
+stream for an episode, that is a property of the upstream provider — the UI reports it honestly.

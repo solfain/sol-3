@@ -173,6 +173,23 @@ export function SettingsPage() {
               />
             </div>
 
+            <div className="settings__row">
+              <div className="settings__row-label">
+                <span>Playback speed</span>
+                <span className="settings__hint">The player remembers your last choice too.</span>
+              </div>
+              <Select
+                label="Playback speed"
+                hideLabel
+                value={String(prefs.playbackRate)}
+                onChange={(value) => preferences.update('playbackRate', Number(value))}
+                options={[0.75, 1, 1.25, 1.5, 2].map((rate) => ({
+                  value: String(rate),
+                  label: rate === 1 ? 'Normal' : `${rate}×`,
+                }))}
+              />
+            </div>
+
             <Toggle
               label="Save playback progress"
               description="Write your place to this browser every few seconds so Continue watching stays current."
