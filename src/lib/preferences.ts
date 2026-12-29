@@ -2,7 +2,7 @@ import { createStore } from './store';
 import { STORAGE_KEYS } from './storage';
 
 export type ThemeKey = 'ash' | 'midnight' | 'ink';
-export type AccentKey = 'ember' | 'clay' | 'moss' | 'slate';
+export type AccentKey = 'ember' | 'rose' | 'jade' | 'aurora' | 'clay' | 'slate';
 export type TitleLanguagePref = 'english' | 'romaji';
 export type AudioPref = 'sub' | 'dub';
 
@@ -45,16 +45,18 @@ export const THEME_OPTIONS: { value: ThemeKey; label: string; description: strin
 ];
 
 export const ACCENT_OPTIONS: { value: AccentKey; label: string; swatch: string }[] = [
-  { value: 'ember', label: 'Ember', swatch: '#e2543a' },
-  { value: 'clay', label: 'Clay', swatch: '#c97a4e' },
-  { value: 'moss', label: 'Moss', swatch: '#8ea36a' },
-  { value: 'slate', label: 'Slate', swatch: '#8fa6bb' },
+  { value: 'ember', label: 'Ember', swatch: '#ff5733' },
+  { value: 'rose', label: 'Rose', swatch: '#ff4f87' },
+  { value: 'jade', label: 'Jade', swatch: '#2fd08a' },
+  { value: 'aurora', label: 'Aurora', swatch: '#7c8cff' },
+  { value: 'clay', label: 'Clay', swatch: '#d98552' },
+  { value: 'slate', label: 'Slate', swatch: '#8fb0cf' },
 ];
 
 const sanitize = (raw: unknown): Preferences => {
   const value = (raw ?? {}) as Partial<Preferences>;
   const themes: ThemeKey[] = ['ash', 'midnight', 'ink'];
-  const accents: AccentKey[] = ['ember', 'clay', 'moss', 'slate'];
+  const accents: AccentKey[] = ['ember', 'rose', 'jade', 'aurora', 'clay', 'slate'];
   return {
     ...DEFAULT_PREFERENCES,
     ...value,

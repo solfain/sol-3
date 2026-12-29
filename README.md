@@ -122,13 +122,16 @@ clearing, two-step destructive actions.
 
 Not a component-library theme. The rules:
 
-- **Ink and paper.** Near-black surfaces (`#0a0a0b`), warm off-white type (`#f2efe9`), one ember
-  accent used only for action, progress and focus, and muted brass for scores.
+- **Colour from the artwork.** Ink surfaces carry a plum cast so they warm up under light, and every
+  card, hero slide and genre head pulls a `--tint` from its own key colour. Gold marks scores, green
+  marks live state, ember (`#ff5733`) drives action, progress and focus, and the accent itself has
+  five alternates (ember, rose, jade, aurora, clay, slate) that repaint the whole UI.
 - **Type does the work.** Bricolage Grotesque for display (tight, −0.04em), Inter for reading, and
   JetBrains Mono for every micro-label, index and timestamp. All three are self-hosted variables.
 - **Hairlines, not glass.** Sections are separated by 1 px rules; grids are drawn with 1 px gaps over
-  a line-coloured background. Near-square geometry (2–4 px) except where a control needs a pill.
-- **Editorial rhythm.** Numbered section headers (`02 — Trending`), an outlined footer wordmark, a
+  a line-coloured background. Near-square geometry (2–4 px) except where a control needs a pill. Light
+  comes from soft accent/violet washes at the page edges, never from frosted panels.
+- **Editorial rhythm.** Numbered section headers (`02 — Trending`), a gradient footer wordmark, a
   film grain layer at 3% opacity, mono metadata rows with vertical ticks instead of bullet dots.
 - **Motion that behaves.** One easing family, 120–420 ms, hero drift only on the active slide,
   everything switchable off (setting + `prefers-reduced-motion`).

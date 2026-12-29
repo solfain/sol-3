@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import type { CSSProperties } from 'react';
 import type { Anime } from '../../api/types';
 import { formatLabel, pickTitle, scoreLabel, releaseLabel } from '../../lib/format';
 import { usePreferences } from '../../lib/preferences';
@@ -6,7 +7,11 @@ import { usePreferences } from '../../lib/preferences';
 export function SpotlightCard({ anime, rank }: { anime: Anime; rank?: number }) {
   const preferences = usePreferences();
   return (
-    <Link to={`/anime/${anime.id}`} className="spotlight">
+    <Link
+      to={`/anime/${anime.id}`}
+      className="spotlight"
+      style={anime.coverColor ? ({ '--tint': anime.coverColor } as CSSProperties) : undefined}
+    >
       <div className="spotlight__media" style={anime.coverColor ? { backgroundColor: anime.coverColor } : undefined}>
         {anime.banner || anime.cover ? (
           <img

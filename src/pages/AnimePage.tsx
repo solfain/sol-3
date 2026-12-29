@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { getAnimeDetail } from '../api/anime';
 import type { AnimeDetail } from '../api/types';
@@ -193,7 +194,10 @@ export function AnimePage() {
 
   return (
     <div className="page detail-page">
-      <section className={`detail-hero${backdrop ? ' has-art' : ''}`}>
+      <section
+        className={`detail-hero${backdrop ? ' has-art' : ''}`}
+        style={detail.coverColor ? ({ '--tint': detail.coverColor } as CSSProperties) : undefined}
+      >
         {backdrop ? (
           <div
             className="detail-hero__backdrop"

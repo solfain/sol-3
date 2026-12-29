@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import type { CSSProperties } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { getGenreArt, getGenres } from '../api/anime';
 import { Catalog } from '../components/catalog/Catalog';
@@ -6,6 +7,7 @@ import { EmptyState } from '../components/ui/States';
 import { Icon } from '../components/ui/Icon';
 import { useApi } from '../lib/useApi';
 import { GENRE_BLURBS } from '../lib/genreCopy';
+import { genreTint } from '../lib/genreTint';
 import { slugify } from '../lib/format';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
 
@@ -50,7 +52,7 @@ export function GenrePage() {
 
   return (
     <div className={`page genre-page${artwork ? ' has-art' : ''}`}>
-      <header className="genre-head">
+      <header className="genre-head" style={{ '--tint': genreTint(name) } as CSSProperties}>
         {artwork ? (
           <div className="genre-head__backdrop">
             <img src={artwork} alt="" loading="eager" decoding="async" />

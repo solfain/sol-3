@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import type { Anime } from '../../api/types';
 import {
@@ -55,6 +56,7 @@ export function HeroSlider({ items }: Props) {
   return (
     <section
       className="hero"
+      style={slides[index]?.coverColor ? ({ '--tint': slides[index].coverColor } as CSSProperties) : undefined}
       aria-roledescription="carousel"
       aria-label="Featured anime"
       onMouseEnter={() => setPaused(true)}

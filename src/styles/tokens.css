@@ -1,25 +1,26 @@
 /* ==================================================================
    ASH — design tokens
-   An editorial palette: ink, warm paper, one ember accent, brass for
-   scores. Geometry stays close to square; hairlines do the separating.
+   Deep ink, warm paper, a live ember accent and brass for scores.
+   Artwork supplies a per-title tint (--tint); genre pages supply their
+   own hue. Geometry stays close to square; hairlines do the separating.
    ================================================================== */
 
 :root {
   color-scheme: dark;
 
-  /* Ink ---------------------------------------------------------- */
-  --ink-0: #0a0a0b;
-  --ink-1: #0e0e10;
-  --ink-2: #141417;
-  --ink-3: #1b1b1f;
-  --ink-4: #232328;
+  /* Ink — near-black with a whisper of plum so it never goes flat --- */
+  --ink-0: #0a090c;
+  --ink-1: #100e13;
+  --ink-2: #17131b;
+  --ink-3: #201b26;
+  --ink-4: #2b2433;
 
   /* Paper -------------------------------------------------------- */
-  --paper: #f2efe9;
-  --paper-dim: #cdc9c1;
-  --ash-1: #a7a39c;
-  --ash-2: #7c7872;
-  --ash-3: #514d47;
+  --paper: #f8f3e9;
+  --paper-dim: #d5cfc4;
+  --ash-1: #b3ada4;
+  --ash-2: #898279;
+  --ash-3: #5b544d;
 
   /* Semantic ----------------------------------------------------- */
   --bg: var(--ink-0);
@@ -30,18 +31,31 @@
   --text-2: var(--ash-1);
   --text-3: var(--ash-2);
   --text-4: var(--ash-3);
-  --line: rgba(242, 239, 233, 0.09);
-  --line-strong: rgba(242, 239, 233, 0.19);
-  --line-bright: rgba(242, 239, 233, 0.34);
+  --line: rgba(248, 243, 233, 0.1);
+  --line-strong: rgba(248, 243, 233, 0.2);
+  --line-bright: rgba(248, 243, 233, 0.36);
 
-  --accent: #e2543a;
-  --accent-soft: #f08165;
-  --accent-deep: #a9331f;
-  --accent-wash: rgba(226, 84, 58, 0.13);
-  --accent-hairline: rgba(226, 84, 58, 0.42);
-  --gold: #c3a46b;
-  --live: #7fa87a;
-  --danger: #d9564b;
+  --accent: #ff5733;
+  --accent-soft: #ff8a63;
+  --accent-deep: #c53a18;
+  --accent-wash: rgba(255, 87, 51, 0.16);
+  --accent-hairline: rgba(255, 87, 51, 0.5);
+  --accent-glow: rgba(255, 87, 51, 0.32);
+
+  --gold: #f0c04a;
+  --live: #6fe39b;
+  --danger: #ff6b5e;
+
+  /* Supporting hues — used for genre identity and artwork tinting, never
+     for interface chrome that competes with the accent. */
+  --violet: #8b7bff;
+  --cyan: #4fd1e0;
+  --rose: #ff5f8f;
+  --lime: #a8e05f;
+  --amber: #ffb03a;
+
+  /* Neutral tint until a component sets its own. */
+  --tint: var(--accent);
 
   /* Type --------------------------------------------------------- */
   --font-display: 'Bricolage Grotesque Variable', 'Inter Variable', system-ui, sans-serif;
@@ -84,63 +98,94 @@
 
 /* Themes --------------------------------------------------------- */
 :root[data-theme='midnight'] {
-  --ink-0: #08090f;
-  --ink-1: #0c0e16;
-  --ink-2: #11131c;
-  --ink-3: #181b26;
-  --ink-4: #20242f;
-  --paper: #eceef5;
-  --paper-dim: #c6cad8;
-  --ash-1: #9ea4b6;
-  --ash-2: #757b8d;
-  --ash-3: #4b5060;
-  --line: rgba(236, 238, 245, 0.09);
-  --line-strong: rgba(236, 238, 245, 0.19);
-  --line-bright: rgba(236, 238, 245, 0.34);
+  --ink-0: #06080f;
+  --ink-1: #0a0e18;
+  --ink-2: #101524;
+  --ink-3: #171d30;
+  --ink-4: #1f273c;
+  --paper: #eef0fa;
+  --paper-dim: #c8cde2;
+  --ash-1: #a3aac2;
+  --ash-2: #7a819b;
+  --ash-3: #4e556e;
+  --line: rgba(238, 240, 250, 0.1);
+  --line-strong: rgba(238, 240, 250, 0.2);
+  --line-bright: rgba(238, 240, 250, 0.36);
 }
 
 :root[data-theme='ink'] {
   --ink-0: #000000;
-  --ink-1: #060607;
-  --ink-2: #0b0b0c;
-  --ink-3: #111113;
-  --ink-4: #18181b;
-  --line: rgba(255, 255, 255, 0.1);
-  --line-strong: rgba(255, 255, 255, 0.2);
-  --line-bright: rgba(255, 255, 255, 0.36);
+  --ink-1: #070607;
+  --ink-2: #0d0b0e;
+  --ink-3: #141116;
+  --ink-4: #1c181f;
+  --line: rgba(255, 255, 255, 0.11);
+  --line-strong: rgba(255, 255, 255, 0.22);
+  --line-bright: rgba(255, 255, 255, 0.38);
 }
 
 /* Accents -------------------------------------------------------- */
+:root[data-accent='ember'] {
+  --accent: #ff5733;
+  --accent-soft: #ff8a63;
+  --accent-deep: #c53a18;
+  --accent-wash: rgba(255, 87, 51, 0.16);
+  --accent-hairline: rgba(255, 87, 51, 0.5);
+  --accent-glow: rgba(255, 87, 51, 0.32);
+}
+
+:root[data-accent='rose'] {
+  --accent: #ff4f87;
+  --accent-soft: #ff85ae;
+  --accent-deep: #bf2f60;
+  --accent-wash: rgba(255, 79, 135, 0.16);
+  --accent-hairline: rgba(255, 79, 135, 0.5);
+  --accent-glow: rgba(255, 79, 135, 0.32);
+}
+
+:root[data-accent='jade'] {
+  --accent: #2fd08a;
+  --accent-soft: #6ff0b4;
+  --accent-deep: #148f5c;
+  --accent-wash: rgba(47, 208, 138, 0.15);
+  --accent-hairline: rgba(47, 208, 138, 0.48);
+  --accent-glow: rgba(47, 208, 138, 0.3);
+}
+
+:root[data-accent='aurora'] {
+  --accent: #7c8cff;
+  --accent-soft: #a7b3ff;
+  --accent-deep: #4b5bd6;
+  --accent-wash: rgba(124, 140, 255, 0.16);
+  --accent-hairline: rgba(124, 140, 255, 0.5);
+  --accent-glow: rgba(124, 140, 255, 0.34);
+}
+
 :root[data-accent='clay'] {
-  --accent: #c97a4e;
-  --accent-soft: #e2a077;
-  --accent-deep: #8f4c2a;
-  --accent-wash: rgba(201, 122, 78, 0.14);
-  --accent-hairline: rgba(201, 122, 78, 0.44);
+  --accent: #d98552;
+  --accent-soft: #f0a878;
+  --accent-deep: #9a5228;
+  --accent-wash: rgba(217, 133, 82, 0.15);
+  --accent-hairline: rgba(217, 133, 82, 0.46);
+  --accent-glow: rgba(217, 133, 82, 0.3);
 }
 
 :root[data-accent='moss'] {
-  --accent: #8ea36a;
-  --accent-soft: #b0c48c;
-  --accent-deep: #5f7043;
-  --accent-wash: rgba(142, 163, 106, 0.13);
-  --accent-hairline: rgba(142, 163, 106, 0.4);
+  --accent: #96b56a;
+  --accent-soft: #bdd98c;
+  --accent-deep: #607a3e;
+  --accent-wash: rgba(150, 181, 106, 0.14);
+  --accent-hairline: rgba(150, 181, 106, 0.42);
+  --accent-glow: rgba(150, 181, 106, 0.28);
 }
 
 :root[data-accent='slate'] {
-  --accent: #8fa6bb;
-  --accent-soft: #b3c6d7;
-  --accent-deep: #5d7488;
-  --accent-wash: rgba(143, 166, 187, 0.13);
-  --accent-hairline: rgba(143, 166, 187, 0.4);
-}
-
-:root[data-accent='ember'] {
-  --accent: #e2543a;
-  --accent-soft: #f08165;
-  --accent-deep: #a9331f;
-  --accent-wash: rgba(226, 84, 58, 0.13);
-  --accent-hairline: rgba(226, 84, 58, 0.42);
+  --accent: #8fb0cf;
+  --accent-soft: #b6d0e8;
+  --accent-deep: #5a7d9c;
+  --accent-wash: rgba(143, 176, 207, 0.14);
+  --accent-hairline: rgba(143, 176, 207, 0.42);
+  --accent-glow: rgba(143, 176, 207, 0.28);
 }
 
 /* Reduced motion -------------------------------------------------- */

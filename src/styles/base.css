@@ -17,7 +17,12 @@ html {
 body {
   margin: 0;
   min-height: 100vh;
-  background: var(--bg);
+  background:
+    radial-gradient(58rem 38rem at 12% -8%, var(--accent-wash), transparent 62%),
+    radial-gradient(46rem 34rem at 92% 2%, color-mix(in srgb, var(--violet) 15%, transparent), transparent 64%),
+    radial-gradient(52rem 40rem at 46% 106%, color-mix(in srgb, var(--cyan) 7%, transparent), transparent 66%),
+    var(--bg);
+  background-attachment: fixed;
   color: var(--text);
   font-family: var(--font-sans);
   font-size: var(--text-base);
@@ -113,7 +118,7 @@ hr {
 
 ::selection {
   background: var(--accent);
-  color: #0a0a0b;
+  color: #140602;
 }
 
 ::-webkit-scrollbar {
@@ -208,7 +213,7 @@ hr {
   content: '';
   width: 18px;
   height: 1px;
-  background: var(--accent);
+  background: linear-gradient(to right, var(--accent), transparent);
   flex: none;
 }
 
@@ -235,7 +240,7 @@ hr {
   height: 5px;
   border-radius: 50%;
   background: var(--live);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--live) 22%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--live) 24%, transparent), 0 0 10px var(--live);
   flex: none;
 }
 
@@ -248,6 +253,7 @@ hr {
 }
 .text-link:hover {
   text-decoration-color: var(--accent);
+  color: var(--accent-soft);
 }
 
 .bullet-list {
@@ -336,13 +342,15 @@ hr {
 }
 
 .btn--primary {
-  background: var(--paper);
-  color: #0a0a0b;
-  border-color: var(--paper);
+  background: var(--accent);
+  color: #170704;
+  border-color: var(--accent);
+  box-shadow: 0 12px 34px -16px var(--accent-glow);
 }
 .btn--primary:hover {
-  background: #ffffff;
-  border-color: #ffffff;
+  background: var(--accent-soft);
+  border-color: var(--accent-soft);
+  box-shadow: 0 16px 38px -14px var(--accent-glow);
 }
 
 .btn--ghost {
@@ -350,8 +358,9 @@ hr {
   color: var(--text);
 }
 .btn--ghost:hover {
-  border-color: var(--line-bright);
-  background: rgba(242, 239, 233, 0.055);
+  border-color: var(--accent-hairline);
+  background: var(--accent-wash);
+  color: var(--text);
 }
 
 .btn--outline {
@@ -443,7 +452,14 @@ hr {
 
 .chip--hover:hover {
   color: var(--text);
-  border-color: var(--line-bright);
+  border-color: var(--tint);
+  background: color-mix(in srgb, var(--tint) 14%, transparent);
+}
+
+.chip--accent {
+  color: var(--accent-soft);
+  border-color: var(--accent-hairline);
+  background: var(--accent-wash);
 }
 
 .chip--tag {
@@ -597,8 +613,9 @@ hr {
   color: var(--text-2);
 }
 .segmented__option.is-active {
-  background: var(--paper);
-  color: var(--ink-0);
+  background: var(--accent);
+  color: #170704;
+  box-shadow: 0 6px 18px -10px var(--accent-glow);
 }
 
 .segmented--sm .segmented__option {

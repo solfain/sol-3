@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import type { Anime } from '../../api/types';
 import { episodeCountLabel, formatLabel, pickTitle, progressPercent, scoreLabel } from '../../lib/format';
@@ -39,7 +40,10 @@ export function AnimeCard({
   const percent = progress ? progressPercent(progress.position, progress.duration) : 0;
 
   return (
-    <article className="card">
+    <article
+      className="card"
+      style={anime.coverColor ? ({ '--tint': anime.coverColor } as CSSProperties) : undefined}
+    >
       <div
         className="card__media"
         style={anime.coverColor ? { backgroundColor: anime.coverColor } : undefined}

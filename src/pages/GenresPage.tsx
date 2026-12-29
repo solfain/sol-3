@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import type { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { getGenreArt, getGenres } from '../api/anime';
 import { PageHeader } from '../components/layout/PageHeader';
@@ -6,6 +7,7 @@ import { ErrorState } from '../components/ui/States';
 import { Icon } from '../components/ui/Icon';
 import { useApi } from '../lib/useApi';
 import { GENRE_BLURBS } from '../lib/genreCopy';
+import { genreTint } from '../lib/genreTint';
 import { slugify } from '../lib/format';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
 
@@ -53,7 +55,12 @@ export function GenresPage() {
                   key={genre}
                   to={`/genres/${slugify(genre)}`}
                   className={`genre-tile${image ? ' has-art' : ''}`}
-                  style={{ animationDelay: `${Math.min(index, 12) * 30}ms` }}
+                  style={
+                    {
+                      animationDelay: `${Math.min(index, 12) * 30}ms`,
+                      '--tint': genreTint(genre),
+                    } as CSSProperties
+                  }
                 >
                   {image ? (
                     <img src={image} alt="" loading="lazy" decoding="async" className="genre-tile__img" />
